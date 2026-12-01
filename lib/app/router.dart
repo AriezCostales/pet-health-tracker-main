@@ -6,18 +6,22 @@
 /// covers the whole screen, including the bottom bar.
 library;
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/appointments/appointments_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_screen.dart';
+import '../features/onboarding/first_run_card.dart';
 import '../features/pets/pet_routes.dart';
 import '../features/profile/profile_screen.dart';
+import '../ui/theme/app_theme.dart';
+import 'app_services.dart';
 import 'shell/app_shell.dart';
 
 /// Route paths, in one place so screens never hard-code strings.
 abstract final class Routes {
+  static const String welcome = '/welcome';
   static const String home = '/home';
   static const String journal = '/journal';
   static const String appointments = '/appointments';
@@ -32,10 +36,43 @@ abstract final class Routes {
 /// Builds the route table. Branches are kept alive by
 /// `StatefulShellRoute.indexedStack`, so each tab keeps its scroll position,
 /// form drafts and controller state while the user moves around.
-GoRouter buildRouter({String initialLocation = Routes.home}) {
+GoRouter buildRouter({
+  required AppServices services,
+  String initialLocation = Routes.home,
+}) {
   return GoRouter(
     initialLocation: initialLocation,
+    redirect: (BuildContext context, GoRouterState state) async {
+      final bool onWelcome = state.matchedLocation == Routes.welcome;
+      final bool needsSetup = (await services.pets.list()).isEmpty;
+      if (needsSetup) {
+        return onWelcome ? null : Routes.welcome;
+      }
+      return onWelcome ? Routes.home : null;
+    },
     routes: <RouteBase>[
+      GoRoute(
+        path: Routes.welcome,
+        builder: (BuildContext context, GoRouterState state) => Scaffold(
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FirstRunCard(
+                      services: services,
+                      onDone: () => context.go(Routes.home),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (
           BuildContext context,

@@ -30,6 +30,7 @@ class PetHealthTrackerApp extends StatefulWidget {
 
 class _PetHealthTrackerAppState extends State<PetHealthTrackerApp> {
   late final GoRouter _router = buildRouter(
+    services: widget.services,
     initialLocation: widget.initialLocation ?? Routes.home,
   );
 

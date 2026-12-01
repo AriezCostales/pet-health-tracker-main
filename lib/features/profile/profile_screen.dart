@@ -3,11 +3,13 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../ui/kit/app_snack_bar.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/navigation_requests.dart';
+import '../../app/router.dart';
 import '../../app/shell/app_shell.dart';
 import '../../app/app_services.dart';
 import '../../app/app_settings.dart';
@@ -105,6 +107,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _setSampleData(bool enabled) async {
     await _controller.setSampleDataEnabled(enabled);
+    if (mounted && !enabled) {
+      GoRouter.maybeOf(context)?.refresh();
+    }
   }
 
   Future<void> _pickDueSoonWindow() async {
@@ -386,6 +391,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) {
       return;
     }
+    GoRouter.maybeOf(context)?.go(Routes.welcome);
     showAppSnack(context, 'Household reset.');
   }
 

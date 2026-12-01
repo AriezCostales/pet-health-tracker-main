@@ -113,6 +113,22 @@ class AppServices {
     await owners.save(const OwnerDraft(name: kDefaultOwnerName));
   }
 
+  /// Saves both halves of the first-run form together.
+  Future<void> createHousehold(String name, PetDraft firstPet) async {
+    await database.database.transaction((transaction) async {
+      final transactionPets = SqlitePetRepository(transaction, _clock);
+      if ((await transactionPets.list()).isNotEmpty) {
+        return;
+      }
+      final transactionOwners = SqliteOwnerRepository(transaction, _clock);
+      final Owner current = await transactionOwners.load();
+      await transactionOwners.save(
+        OwnerDraft(name: name, email: current.email, phone: current.phone),
+      );
+      await transactionPets.create(firstPet);
+    });
+  }
+
   /// Keeps the Profile "Sample data" toggle and the rows it controls in step.
   Future<void> setSampleDataEnabled(bool enabled) async {
     if (enabled) {

@@ -29,6 +29,7 @@ class FormDateField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.firstDate,
+    this.initialDate,
     this.lastDate,
     this.errorText,
   });
@@ -37,6 +38,7 @@ class FormDateField extends StatelessWidget {
   final DateTime? value;
   final ValueChanged<DateTime> onChanged;
   final DateTime? firstDate;
+  final DateTime? initialDate;
   final DateTime? lastDate;
   final String? errorText;
 
@@ -63,7 +65,11 @@ class FormDateField extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final DateTime first = calendarDate(firstDate ?? DateTime(2000));
     final DateTime last = calendarDate(lastDate ?? DateTime(2100));
-    final DateTime initial = _clamp(calendarDate(value ?? first), first, last);
+    final DateTime initial = _clamp(
+      calendarDate(value ?? initialDate ?? first),
+      first,
+      last,
+    );
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,

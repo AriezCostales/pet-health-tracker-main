@@ -1,14 +1,13 @@
 /// First-run onboarding: name the owner and add the first pet.
 ///
-/// Shown by Home only when the household is genuinely empty — with the sample
-/// data on there is already something to look at, so this never interrupts it.
+/// Used by the full-screen Welcome route and the empty Home state.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../app/app_services.dart';
-import '../../domain/models/owner.dart';
 import '../../domain/models/pet.dart';
+import '../../domain/rules/pet_validation.dart';
 import '../../domain/species.dart';
 import '../../ui/kit/app_card.dart';
 import '../../ui/kit/primary_button.dart';
@@ -16,11 +15,7 @@ import '../../ui/theme/app_theme.dart';
 import '../pets/forms/form_fields.dart';
 
 class FirstRunCard extends StatefulWidget {
-  const FirstRunCard({
-    super.key,
-    required this.services,
-    required this.onDone,
-  });
+  const FirstRunCard({super.key, required this.services, required this.onDone});
 
   final AppServices services;
   final VoidCallback onDone;
@@ -30,12 +25,24 @@ class FirstRunCard extends StatefulWidget {
 }
 
 class _FirstRunCardState extends State<FirstRunCard> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
   final TextEditingController _owner = TextEditingController();
   final TextEditingController _pet = TextEditingController();
   String _species = 'Dog';
-  final TextEditingController _weight = TextEditingController(text: '5');
-  late DateTime _birthday = widget.services.today().subtract(
-    const Duration(days: 365),
+  final TextEditingController _weight = TextEditingController();
+  DateTime? _birthday;
+  String? _birthdayError;
+  static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+  static final RegExp _ownerName = RegExp(
+    r"^[\p{L}\p{M}\p{Zs}.'’\-]+$",
+    unicode: true,
+  );
+  static final RegExp _petName = RegExp(
+    r"^[\p{L}\p{M}\p{N}\p{Zs}.'’\-]+$",
+    unicode: true,
+  );
+  static final RegExp _weightPattern = RegExp(
+    r'^(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$',
   );
   bool _saving = false;
   String? _error;
@@ -48,19 +55,63 @@ class _FirstRunCardState extends State<FirstRunCard> {
     super.dispose();
   }
 
+  String? _validateName(String? value, {required bool pet}) {
+    final String name = value?.trim() ?? '';
+    final int limit = pet ? 40 : 60;
+    if (name.isEmpty) {
+      return pet ? 'Enter your pet’s name.' : 'Enter your name.';
+    }
+    if (name.length > limit) {
+      return 'Use $limit characters or fewer.';
+    }
+    final RegExp allowed = pet ? _petName : _ownerName;
+    if (!_letter.hasMatch(name) || !allowed.hasMatch(name)) {
+      return pet
+          ? 'Enter a name with letters, like K-9.'
+          : 'Enter a name with letters, like Ana María.';
+    }
+    return null;
+  }
+
+  double? _parseWeight(String? value) {
+    final String weight = value?.trim() ?? '';
+    if (!_weightPattern.hasMatch(weight)) {
+      return null;
+    }
+    return double.tryParse(weight.replaceAll(',', '.'));
+  }
+
   Future<void> _create() async {
-    final String ownerName = _owner.text.trim();
-    final String petName = _pet.text.trim();
-    final String species = _species.trim();
-    final double? weight = double.tryParse(
-      _weight.text.trim().replaceAll(',', '.'),
-    );
-    if (ownerName.isEmpty || petName.isEmpty || species.isEmpty) {
-      setState(() => _error = 'Add your name, your pet\'s name and species.');
+    if (_saving) {
       return;
     }
-    if (weight == null || weight <= 0) {
-      setState(() => _error = 'Weight should be a number above zero.');
+    final bool fieldsValid = _form.currentState!.validate();
+    final DateTime? birthday = _birthday;
+    if (birthday == null) {
+      setState(() => _birthdayError = 'Choose a date of birth.');
+      return;
+    }
+    if (!fieldsValid) {
+      return;
+    }
+    final PetDraft draft = PetDraft(
+      name: _pet.text.trim(),
+      species: _species,
+      sex: PetSex.unknown,
+      dateOfBirth: birthday,
+      weightKg: _parseWeight(_weight.text)!,
+    );
+    final PetValidationResult petValidation = validatePetDraft(
+      draft,
+      today: widget.services.today(),
+    );
+    if (!petValidation.isValid) {
+      setState(() {
+        _birthdayError = petValidation[PetField.dateOfBirth];
+        _error = _birthdayError == null
+            ? petValidation.errors.values.first
+            : null;
+      });
       return;
     }
     setState(() {
@@ -68,26 +119,10 @@ class _FirstRunCardState extends State<FirstRunCard> {
       _error = null;
     });
     try {
-      // Keep whatever contact details the household already had: the welcome
-      // card only asks for a name.
-      final Owner current = await widget.services.owners.load();
-      await widget.services.owners.save(
-        OwnerDraft(
-          name: ownerName,
-          email: current.email,
-          phone: current.phone,
-        ),
-      );
-      await widget.services.pets.create(
-        PetDraft(
-          name: petName,
-          species: species,
-          sex: PetSex.unknown,
-          dateOfBirth: _birthday,
-          weightKg: weight,
-        ),
-      );
-      widget.onDone();
+      await widget.services.createHousehold(_owner.text.trim(), draft);
+      if (mounted) {
+        widget.onDone();
+      }
     } catch (_) {
       if (!mounted) {
         return;
@@ -100,13 +135,18 @@ class _FirstRunCardState extends State<FirstRunCard> {
   }
 
   Future<void> _useSampleHousehold() async {
+    if (_saving) {
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
       await widget.services.setSampleDataEnabled(true);
-      widget.onDone();
+      if (mounted) {
+        widget.onDone();
+      }
     } catch (_) {
       if (!mounted) {
         return;
@@ -122,97 +162,145 @@ class _FirstRunCardState extends State<FirstRunCard> {
   Widget build(BuildContext context) {
     return AppCard(
       key: const ValueKey<String>('first-run-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text('Welcome', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Your household\'s notebook. Start with your name and one pet — '
-            'everything else can wait.',
-            style: AppTextStyles.caption,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            key: const ValueKey<String>('first-run-owner'),
-            controller: _owner,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Your name'),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            key: const ValueKey<String>('first-run-pet'),
-            controller: _pet,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Pet\'s name'),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: const ValueKey<String>('first-run-species'),
-                  isExpanded: true,
-                  initialValue: _species,
-                  decoration: const InputDecoration(labelText: 'Species'),
-                  items: <DropdownMenuItem<String>>[
-                    for (final String species in kCommonSpecies)
-                      DropdownMenuItem<String>(
-                        value: species,
-                        child: Text(species),
-                      ),
-                  ],
-                  onChanged: (String? value) {
-                    if (value != null) {
-                      setState(() => _species = value);
-                    }
-                  },
-                ),
+      child: Form(
+        key: _form,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text('Welcome', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Your household\'s notebook. Start with your name and one pet — '
+              'everything else can wait.',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextFormField(
+              key: const ValueKey<String>('first-run-owner'),
+              controller: _owner,
+              enabled: !_saving,
+              maxLength: 60,
+              textInputAction: TextInputAction.next,
+              validator: (String? value) => _validateName(value, pet: false),
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Your name',
+                counterText: '',
               ),
-              const SizedBox(width: AppSpacing.md),
-              SizedBox(
-                width: 110,
-                child: TextField(
-                  key: const ValueKey<String>('first-run-weight'),
-                  controller: _weight,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              key: const ValueKey<String>('first-run-pet'),
+              controller: _pet,
+              enabled: !_saving,
+              maxLength: 40,
+              textInputAction: TextInputAction.next,
+              validator: (String? value) => _validateName(value, pet: true),
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Pet\'s name',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: const ValueKey<String>('first-run-species'),
+                    isExpanded: true,
+                    initialValue: _species,
+                    decoration: const InputDecoration(labelText: 'Species'),
+                    items: <DropdownMenuItem<String>>[
+                      for (final String species in kCommonSpecies)
+                        DropdownMenuItem<String>(
+                          value: species,
+                          child: Text(species),
+                        ),
+                    ],
+                    onChanged: _saving
+                        ? null
+                        : (String? value) {
+                            if (value != null) {
+                              setState(() => _species = value);
+                            }
+                          },
                   ),
-                  decoration: const InputDecoration(labelText: 'kg'),
                 ),
+                const SizedBox(width: AppSpacing.md),
+                SizedBox(
+                  width: 110,
+                  child: TextFormField(
+                    key: const ValueKey<String>('first-run-weight'),
+                    controller: _weight,
+                    enabled: !_saving,
+                    maxLength: 10,
+                    validator: (String? value) {
+                      final double? weight = _parseWeight(value);
+                      if (weight == null ||
+                          !weight.isFinite ||
+                          weight <= 0 ||
+                          weight > 300) {
+                        return 'Use 0–300 kg, above zero.';
+                      }
+                      return null;
+                    },
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Weight (kg)',
+                      counterText: '',
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            IgnorePointer(
+              ignoring: _saving,
+              child: FormDateField(
+                key: const ValueKey<String>('first-run-birthday'),
+                label: 'Date of birth · approximate is fine',
+                value: _birthday,
+                firstDate: DateTime(widget.services.today().year - 40),
+                initialDate: widget.services.today(),
+                lastDate: widget.services.today(),
+                errorText: _birthdayError,
+                onChanged: (DateTime picked) {
+                  if (!_saving && mounted) {
+                    setState(() {
+                      _birthday = picked;
+                      _birthdayError = null;
+                    });
+                  }
+                },
+              ),
+            ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _error!,
+                style: AppTextStyles.caption.copyWith(color: AppColors.overdue),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          FormDateField(
-            key: const ValueKey<String>('first-run-birthday'),
-            label: 'Date of birth · approximate is fine',
-            value: _birthday,
-            firstDate: DateTime(2000),
-            lastDate: widget.services.today(),
-            onChanged: (DateTime picked) => setState(() => _birthday = picked),
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              _error!,
-              style: AppTextStyles.caption.copyWith(color: AppColors.overdue),
+            const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(
+              key: const ValueKey<String>('first-run-create'),
+              label: _saving ? 'Setting up…' : 'Create my household',
+              onPressed: _saving ? null : _create,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            TextButton(
+              key: const ValueKey<String>('first-run-sample'),
+              onPressed: _saving ? null : _useSampleHousehold,
+              child: const Text('Or start with the sample household'),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            key: const ValueKey<String>('first-run-create'),
-            label: _saving ? 'Setting up…' : 'Create my household',
-            onPressed: _saving ? null : _create,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          TextButton(
-            key: const ValueKey<String>('first-run-sample'),
-            onPressed: _saving ? null : _useSampleHousehold,
-            child: const Text('Or start with the sample household'),
-          ),
-        ],
+        ),
       ),
     );
   }

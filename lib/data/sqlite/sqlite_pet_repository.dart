@@ -12,7 +12,7 @@ import 'wire.dart';
 class SqlitePetRepository implements PetRepository {
   SqlitePetRepository(this._db, this._clock);
 
-  final Database _db;
+  final DatabaseExecutor _db;
   final DateTime Function() _clock;
 
   static const String _table = 'pet';

@@ -12,7 +12,7 @@ database on the device is the only source of truth.
 | **Appointments** | Upcoming / Past toggle with a per-pet filter. Tap a visit to complete it, cancel it with a reason, mark a no-show (only after the scheduled time), reschedule it, or jump to that pet's filtered list. |
 | **Profile** | Owner details (editable), the pet list, and four settings rows: due-soon window, weight unit, the sample-data toggle and Reset household. |
 | **Pet page** | A full-page photo (or drawn portrait) with a two-stop sheet: resting shows the name, worst due status and the vaccine that needs attention; raised reveals every vaccine and the append-only medical history. Reached by tapping a Home pet card or a Profile pet row. |
-| **Welcome** | First-run onboarding for an empty household: your name, your first pet, or one tap to start with the sample household. |
+| **Welcome** | Full-screen local setup before any tabs open for an empty household: enter your name and first pet, or start with the sample household. |
 
 Use the raised centre button on phones or **Quick actions** in the wide toolbar
 to book a vet visit, log an entry, or add a health record. Tablet and desktop

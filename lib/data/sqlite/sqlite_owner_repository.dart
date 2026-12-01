@@ -11,7 +11,7 @@ import 'wire.dart';
 class SqliteOwnerRepository implements OwnerRepository {
   SqliteOwnerRepository(this._db, this._clock);
 
-  final Database _db;
+  final DatabaseExecutor _db;
   final DateTime Function() _clock;
 
   static const String _table = 'owner';
@@ -51,7 +51,12 @@ class SqliteOwnerRepository implements OwnerRepository {
       'created_at': encodeInstant(now),
       'updated_at': encodeInstant(now),
     });
-    return Owner(id: id, name: kDefaultOwnerName, createdAt: now, updatedAt: now);
+    return Owner(
+      id: id,
+      name: kDefaultOwnerName,
+      createdAt: now,
+      updatedAt: now,
+    );
   }
 
   @override
