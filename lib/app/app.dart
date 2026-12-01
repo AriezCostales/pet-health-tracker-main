@@ -45,7 +45,7 @@ class _PetHealthTrackerAppState extends State<PetHealthTrackerApp> {
     return AppScope(
       services: widget.services,
       child: MaterialApp.router(
-        title: 'Pet Health Tracker',
+        title: 'PetLog',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         // On the web the pointer is a mouse: Flutter ignores mouse drags for

@@ -19,6 +19,8 @@ class AppointmentsController extends ChangeNotifier {
 
   final AppServices _services;
 
+  DateTime now() => _services.now();
+
   AppointmentsTab _tab = AppointmentsTab.upcoming;
   int? _petFilterId;
   List<Appointment> _appointments = const <Appointment>[];

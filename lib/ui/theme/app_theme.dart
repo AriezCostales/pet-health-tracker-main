@@ -10,37 +10,38 @@ import 'package:flutter/material.dart';
 /// Warm, paper-first palette from the approved style tile.
 abstract final class AppColors {
   /// App background — warm paper.
-  static const Color paper = Color(0xFFF7F7F2);
+  static const Color paper = Color(0xFFF8F7F2);
 
   /// Cards, sheets and rows that sit on the paper.
   static const Color surface = Color(0xFFFFFFFF);
 
   /// Primary text.
-  static const Color ink = Color(0xFF202522);
+  static const Color ink = Color(0xFF1C2925);
 
   /// Secondary text, captions, inactive icons.
-  static const Color secondary = Color(0xFF606963);
+  static const Color secondary = Color(0xFF52635D);
 
   /// 1 px separators and card outlines.
   static const Color hairline = Color(0xFFE3E5DF);
 
   /// Brand accent: links, selected tabs, primary buttons.
-  static const Color accent = Color(0xFF2F7167);
+  static const Color accent = Color(0xFF203B35);
 
-  static const Color accentSurface = Color(0xFFE4EFEC);
-  static const Color fieldBorder = Color(0xFF838E85);
-  static const Color focus = Color(0xFF235C53);
+  static const Color sage = Color(0xFF87A99B);
+  static const Color accentSurface = Color(0xFFD6E9DF);
+  static const Color fieldBorder = Color(0xFF75837B);
+  static const Color focus = Color(0xFF35594F);
 
   /// Overdue status: foreground on [overdueSurface].
-  static const Color overdue = Color(0xFFB3261E);
+  static const Color overdue = Color(0xFF9B3F43);
   static const Color overdueSurface = Color(0xFFF9E7E7);
 
   /// Due-soon status: foreground on [dueSoonSurface].
-  static const Color dueSoon = Color(0xFF955900);
+  static const Color dueSoon = Color(0xFF79550C);
   static const Color dueSoonSurface = Color(0xFFF8EFDC);
 
   /// Up-to-date status: foreground on [upToDateSurface].
-  static const Color upToDate = Color(0xFF2F6B3F);
+  static const Color upToDate = Color(0xFF296342);
   static const Color upToDateSurface = Color(0xFFE2EFEB);
 }
 
@@ -129,8 +130,10 @@ abstract final class AppTheme {
   static const ColorScheme _scheme = ColorScheme.light(
     primary: AppColors.accent,
     onPrimary: Colors.white,
-    secondary: AppColors.accent,
-    onSecondary: Colors.white,
+    secondary: AppColors.sage,
+    onSecondary: AppColors.ink,
+    primaryContainer: AppColors.accentSurface,
+    onPrimaryContainer: AppColors.ink,
     surface: AppColors.surface,
     onSurface: AppColors.ink,
     error: AppColors.overdue,
@@ -178,6 +181,7 @@ abstract final class AppTheme {
   static ThemeData light() {
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'Manrope',
       colorScheme: _scheme,
       scaffoldBackgroundColor: AppColors.paper,
       canvasColor: AppColors.paper,
@@ -300,8 +304,8 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: AppRadii.controlRadius),
         ),
       ),
-      splashColor: const Color(0x0F2F7167),
-      highlightColor: const Color(0x082F7167),
+      splashColor: const Color(0x0F203B35),
+      highlightColor: const Color(0x08203B35),
     );
   }
 }

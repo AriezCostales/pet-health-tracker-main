@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "FileDescription", "Pet Health Tracker" "\0"
+            VALUE "FileDescription", "PetLog" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "pet_health_tracker" "\0"
             VALUE "OriginalFilename", "pet_health_tracker.exe" "\0"
-            VALUE "ProductName", "Pet Health Tracker" "\0"
+            VALUE "ProductName", "PetLog" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

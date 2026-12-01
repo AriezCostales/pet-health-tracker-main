@@ -15,12 +15,14 @@ import '../../ui/theme/app_theme.dart';
 Future<DateTime?> showAppointmentRescheduleSheet(
   BuildContext context, {
   required Appointment appointment,
+  required DateTime Function() now,
   required String petLabel,
 }) {
   return showAppSheet<DateTime>(
     context,
     (BuildContext _) => AppointmentRescheduleSheet(
       appointment: appointment,
+      now: now,
       petLabel: petLabel,
     ),
   );
@@ -32,10 +34,12 @@ class AppointmentRescheduleSheet extends StatefulWidget {
   const AppointmentRescheduleSheet({
     super.key,
     required this.appointment,
+    required this.now,
     required this.petLabel,
   });
 
   final Appointment appointment;
+  final DateTime Function() now;
   final String petLabel;
 
   @override
@@ -50,12 +54,19 @@ class _AppointmentRescheduleSheetState
     widget.appointment.scheduledAt.toLocal(),
   );
 
+  String? _dateError;
+
   Future<void> _pickDate() async {
+    final DateTime current = widget.now().toLocal();
+    final DateTime today = DateTime(current.year, current.month, current.day);
+    final DateTime limit = DateTime(today.year + 3, today.month, today.day);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      initialDate: _date.isBefore(today)
+          ? today
+          : (_date.isAfter(limit) ? limit : _date),
+      firstDate: today,
+      lastDate: limit,
     );
     if (picked == null || !mounted) {
       return;
@@ -75,9 +86,18 @@ class _AppointmentRescheduleSheetState
   }
 
   void _confirm() {
-    Navigator.of(context).pop(
-      DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
+    final DateTime scheduledAt = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
     );
+    if (!scheduledAt.isAfter(widget.now())) {
+      setState(() => _dateError = 'Choose a date and time in the future.');
+      return;
+    }
+    Navigator.of(context).pop(scheduledAt);
   }
 
   @override
@@ -126,6 +146,13 @@ class _AppointmentRescheduleSheetState
               onTap: _pickTime,
             ),
             const SizedBox(height: AppSpacing.xl),
+            if (_dateError case final String error) ...<Widget>[
+              Text(
+                error,
+                style: AppTextStyles.caption.copyWith(color: AppColors.overdue),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             PrimaryButton(
               key: const ValueKey<String>('appointment-reschedule-confirm'),
               label: 'Reschedule visit',

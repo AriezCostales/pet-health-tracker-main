@@ -16,6 +16,47 @@ void main() {
   setUp(() async => harness = await openHarness(inMemory: true));
   tearDown(() async => harness.dispose());
 
+  testWidgets('Species and Weight outlines align before and after validation', (
+    WidgetTester tester,
+  ) async {
+    usePhoneSurface(tester);
+    await tester.pumpWidget(PetHealthTrackerApp(services: harness.services));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+
+    Rect outline(String field) {
+      final Finder input = find.descendant(
+        of: keyed(field),
+        matching: find.text(
+          field == 'first-run-species' ? 'Species' : 'Weight (kg)',
+        ),
+      );
+      final RenderBox box = InputDecorator.containerOf(tester.element(input))!;
+      return box.localToGlobal(Offset.zero) & box.size;
+    }
+
+    void expectAligned() {
+      final Rect species = outline('first-run-species');
+      final Rect weight = outline('first-run-weight');
+      expect(species.top, closeTo(weight.top, 0.5));
+      expect(species.bottom, closeTo(weight.bottom, 0.5));
+      expect(weight.left, greaterThan(species.right));
+      expect(tester.takeException(), isNull);
+    }
+
+    expectAligned();
+    await tester.ensureVisible(keyed('first-run-create'));
+    await tester.tap(keyed('first-run-create'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use 0–300 kg, above zero.'), findsOneWidget);
+    expectAligned();
+    for (final double width in <double>[320, 680, 1440]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      expectAligned();
+    }
+  });
+
   testWidgets('Welcome blocks direct tab access and rejects invalid setup', (
     WidgetTester tester,
   ) async {

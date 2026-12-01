@@ -12,12 +12,17 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart'
 /// Retain the established database directory on the original native platforms.
 Future<String> nativeDataDirectory() async {
   if (Platform.isWindows) {
-    final String? path = await PathProviderWindows()
-        .getApplicationSupportPath();
+    // Windows FOLDERID_RoamingAppData.
+    // The analysis stub declares getPath non-nullable; the Windows implementation can return null.
+    // ignore: unnecessary_nullable_for_final_variable_declarations
+    final String? path = await PathProviderWindows().getPath(
+      '{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}',
+    );
     if (path == null) {
       throw StateError('Windows application support directory is unavailable.');
     }
-    final Directory directory = Directory(path);
+    // Keep the original folder when the visible Windows product name changes.
+    final Directory directory = Directory(p.join(path, 'Pet Health Tracker'));
     await directory.create(recursive: true);
     return directory.path;
   }

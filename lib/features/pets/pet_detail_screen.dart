@@ -459,6 +459,13 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       overflow: TextOverflow.ellipsis,
       style: AppTextStyles.caption,
     ),
+    if (wide || _raised) ...<Widget>[
+      const SizedBox(height: AppSpacing.xs),
+      Text(
+        'Born ${formatFullDate(pet.dateOfBirth)}',
+        style: AppTextStyles.caption,
+      ),
+    ],
     const SizedBox(height: AppSpacing.sm),
     AppChip.due(_controller.dueStatus),
   ];

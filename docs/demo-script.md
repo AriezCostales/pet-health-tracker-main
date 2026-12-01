@@ -1,6 +1,6 @@
 # Five-minute demo script
 
-A rehearsed walkthrough of the Pet Health Tracker in the order it will be
+A rehearsed walkthrough of PetLog in the order it will be
 performed. Target: **4:45**, leaving buffer inside the five-minute limit.
 
 ## Before the demo

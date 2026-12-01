@@ -12,11 +12,7 @@ import '../ui/theme/app_theme.dart';
 
 /// Minimal, themed "could not start" screen with a retry.
 class BootFailureApp extends StatelessWidget {
-  const BootFailureApp({
-    super.key,
-    required this.error,
-    required this.onRetry,
-  });
+  const BootFailureApp({super.key, required this.error, required this.onRetry});
 
   final Object error;
   final VoidCallback onRetry;
@@ -24,7 +20,7 @@ class BootFailureApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Pet Health Tracker',
+      title: 'PetLog',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: Scaffold(

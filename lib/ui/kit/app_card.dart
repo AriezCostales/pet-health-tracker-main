@@ -30,6 +30,9 @@ class AppCard extends StatelessWidget {
     final BorderRadius shape = BorderRadius.circular(radius);
     final Widget card = Material(
       color: color,
+      elevation: onTap == null ? 0 : 1,
+      shadowColor: AppColors.accent.withValues(alpha: 0.12),
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: shape,
         side: BorderSide(color: borderColor),

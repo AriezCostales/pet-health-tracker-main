@@ -29,7 +29,7 @@ resizes. Desktop forms use dialogs and mobile forms use bottom sheets. See the
 ## Windows and data
 
 The Windows runner starts at 1280 × 800 logical pixels and uses the
-**Pet Health Tracker** window title. Run it with Flutter 3.47.5 and Visual Studio's
+**PetLog** window title. Run it with Flutter 3.47.5 and Visual Studio's
 **Desktop development with C++** workload. The existing FFI SQLite dependency
 is now available at runtime, and the existing Windows path-provider package is
 declared directly. The lockfile keeps both at the versions already used by the

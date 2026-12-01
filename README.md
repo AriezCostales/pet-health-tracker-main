@@ -1,6 +1,14 @@
-# Pet Health Tracker
+# PetLog
 
-An offline pet health and vet appointment tracker for one household:
+<img src="assets/brand/petlog_logo.webp" width="112" alt="PetLog logo">
+
+**Keeping care on record.**
+
+Full project title: *PetLog: A Cross-Platform Pet Health and Wellness Management System.*
+
+**PetLog** is a cross-platform pet health and wellness management application that helps pet owners organize their pets' health records, appointments, profiles, and journal entries through a simple and accessible interface.
+
+PetLog is an offline pet health and vet appointment tracker for one household:
 one owner, several pets, a shared journal, vet visits, vaccinations and
 append-only clinical notes. No accounts, no network, no backend — the SQLite
 database on the device is the only source of truth.
@@ -245,3 +253,120 @@ On the original development machine only:
 - `xcodebuild` permission errors under `~/Library` mean the process cannot write
   outside the repository. Launch from a normal terminal, or set
   `FV_REAL_HOME=1` so Xcode's account store and DerivedData stay in the real home.
+
+
+## PetLog branding update
+
+The forest, sage, mint, and ivory palette lives in `lib/ui/theme/app_theme.dart`.
+Manrope is bundled with its license. The two original WebP files live under
+`assets/brand/`. The transparent logo is used on Welcome, in the desktop
+sidebar, and in the existing Android and iOS launch resources. The framed icon supplies the favicon,
+PWA icons, and platform launcher icons. The Welcome screen creates a local household
+before showing the main tabs. It validates owner and pet names, species,
+weight, and birth date. The project has no account authentication or
+cross-device synchronization.
+
+SQLite schema, browser origin, and package identifiers carry over from the
+previous version. Windows continues to use the original application data
+directory so it can reopen existing records after the rename. macOS retains
+its built product name and bundle identifier for compatibility.
+
+### Run locally
+
+From the extracted project folder with Flutter 3.47.5 installed:
+
+```sh
+flutter pub get
+flutter run -d chrome
+flutter analyze
+flutter test
+flutter build web --release --base-href /pet-health-tracker-main/
+```
+
+### Push through GitHub Desktop
+
+1. Open your existing clone and click **Fetch origin**. Pull any incoming changes.
+2. Extract the PetLog ZIP and copy the contents of its project folder into the existing clone, replacing matching files. In the clone, delete the two retired image files, `assets/brand/mamori-mark.png` and `assets/brand/mamori-mark-mono.png`.
+3. Review the **Changes** list, then commit with a summary like
+   `Rebrand Pet Health Tracker as PetLog`.
+4. Click **Push origin**. Check the repository’s **Actions** tab for the Pages build.
+
+The existing Pages workflow and project URL are used for deployment.
+
+### Verification for the official PetLog assets
+
+Static checks verified the original WebP bytes, icon dimensions and formats,
+asset references, display labels, manifest, and Pages base URL. The theme,
+storage code, schema, test files, dependency lockfile, and deployment workflow
+match the preceding project byte for byte. This revision has no confirmed new
+Flutter toolchain, browser, or native test results.
+
+### Modified files
+
+Changes below are relative to the preceding Mamori project. The two original
+WebP assets are listed as additions.
+
+- `README.md`
+- `android/app/src/main/AndroidManifest.xml`
+- `android/app/src/main/res/drawable-hdpi/petlog_splash.png`
+- `android/app/src/main/res/drawable-mdpi/petlog_splash.png`
+- `android/app/src/main/res/drawable-v21/launch_background.xml`
+- `android/app/src/main/res/drawable-xhdpi/petlog_splash.png`
+- `android/app/src/main/res/drawable-xxhdpi/petlog_splash.png`
+- `android/app/src/main/res/drawable-xxxhdpi/petlog_splash.png`
+- `android/app/src/main/res/drawable/launch_background.xml`
+- `android/app/src/main/res/mipmap-hdpi/ic_launcher.png`
+- `android/app/src/main/res/mipmap-mdpi/ic_launcher.png`
+- `android/app/src/main/res/mipmap-xhdpi/ic_launcher.png`
+- `android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png`
+- `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
+- `assets/brand/petlog_icon.webp`
+- `assets/brand/petlog_logo.webp`
+- `docs/adaptive-desktop.md`
+- `docs/dashboard-redesign.md`
+- `docs/demo-script.md`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png`
+- `ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png`
+- `ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png`
+- `ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png`
+- `ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png`
+- `ios/Runner/Info.plist`
+- `lib/app/app.dart`
+- `lib/app/boot_failure_app.dart`
+- `lib/app/shell/wide_navigation.dart`
+- `lib/features/onboarding/first_run_card.dart`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_16.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_32.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png`
+- `macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_64.png`
+- `macos/Runner/Info.plist`
+- `macos/Runner/MainFlutterWindow.swift`
+- `pubspec.yaml`
+- `web/favicon.png`
+- `web/icons/Icon-192.png`
+- `web/icons/Icon-512.png`
+- `web/icons/Icon-maskable-192.png`
+- `web/icons/Icon-maskable-512.png`
+- `web/index.html`
+- `web/manifest.json`
+- `windows/runner/Runner.rc`
+- `windows/runner/main.cpp`
+- `windows/runner/resources/app_icon.ico`
+- Removed `assets/brand/mamori-mark-mono.png`
+- Removed `assets/brand/mamori-mark.png`

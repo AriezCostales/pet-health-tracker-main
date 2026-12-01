@@ -1,11 +1,11 @@
 {
-    "name": "Pet Health Tracker",
-    "short_name": "Pet Health",
+    "name": "PetLog",
+    "short_name": "PetLog",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#F7F7F2",
-    "theme_color": "#2F7167",
-    "description": "An offline pet health and vet appointment tracker.",
+    "background_color": "#F8F7F2",
+    "theme_color": "#203B35",
+    "description": "A cross-platform pet health and wellness management application.",
     "prefer_related_applications": false,
     "icons": [
         {

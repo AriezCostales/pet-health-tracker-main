@@ -131,6 +131,7 @@ class _AppointmentActionsSheetState extends State<AppointmentActionsSheet> {
     final DateTime? newScheduledAt = await showAppointmentRescheduleSheet(
       context,
       appointment: widget.appointment,
+      now: widget.controller.now,
       petLabel: widget.controller.petLabelFor(widget.appointment.petId),
     );
     if (newScheduledAt == null || !mounted) {

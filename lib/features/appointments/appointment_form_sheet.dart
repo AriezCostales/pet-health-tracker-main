@@ -138,6 +138,17 @@ class _AppointmentBookingSheetState extends State<AppointmentBookingSheet> {
       setState(() => _formError = 'Add the reason for the visit.');
       return;
     }
+    final DateTime scheduledAt = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
+    );
+    if (!scheduledAt.isAfter(widget.services.now())) {
+      setState(() => _formError = 'Choose a date and time in the future.');
+      return;
+    }
     setState(() {
       _saving = true;
       _formError = null;
@@ -148,13 +159,7 @@ class _AppointmentBookingSheetState extends State<AppointmentBookingSheet> {
           petId: pet.id,
           clinicName: clinic,
           purpose: purpose,
-          scheduledAt: DateTime(
-            _date.year,
-            _date.month,
-            _date.day,
-            _time.hour,
-            _time.minute,
-          ),
+          scheduledAt: scheduledAt,
         ),
       );
       if (!mounted) {

@@ -54,17 +54,13 @@ class WideNavigation extends StatelessWidget {
                                 ? MainAxisAlignment.start
                                 : MainAxisAlignment.center,
                             children: <Widget>[
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.accentSurface,
-                                  borderRadius: AppRadii.controlRadius,
-                                ),
-                                child: const Icon(
-                                  Icons.pets_outlined,
-                                  color: AppColors.accent,
-                                  semanticLabel: 'Pet Health Tracker',
+                              ClipRRect(
+                                borderRadius: AppRadii.controlRadius,
+                                child: Image.asset(
+                                  'assets/brand/petlog_logo.webp',
+                                  width: 40,
+                                  height: 40,
+                                  semanticLabel: 'PetLog',
                                 ),
                               ),
                               if (extended) ...<Widget>[
@@ -72,7 +68,7 @@ class WideNavigation extends StatelessWidget {
                                 Expanded(
                                   child: ExcludeSemantics(
                                     child: Text(
-                                      'Pet Health Tracker',
+                                      'PetLog',
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: Theme.of(context)

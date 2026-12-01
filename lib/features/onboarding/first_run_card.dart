@@ -169,6 +169,33 @@ class _FirstRunCardState extends State<FirstRunCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            Row(
+              children: <Widget>[
+                ClipRRect(
+                  borderRadius: AppRadii.controlRadius,
+                  child: Image.asset(
+                    'assets/brand/petlog_logo.webp',
+                    width: 56,
+                    height: 56,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('PetLog', style: AppTextStyles.display),
+                      const Text(
+                        'Keeping care on record.',
+                        style: AppTextStyles.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
             Text('Welcome', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -205,59 +232,68 @@ class _FirstRunCardState extends State<FirstRunCard> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    key: const ValueKey<String>('first-run-species'),
-                    isExpanded: true,
-                    initialValue: _species,
-                    decoration: const InputDecoration(labelText: 'Species'),
-                    items: <DropdownMenuItem<String>>[
-                      for (final String species in kCommonSpecies)
-                        DropdownMenuItem<String>(
-                          value: species,
-                          child: Text(species),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double available = constraints.maxWidth - AppSpacing.md;
+                final double weightWidth = (available * 0.30)
+                    .clamp(110.0, 180.0)
+                    .clamp(0.0, available * 0.45);
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        key: const ValueKey<String>('first-run-species'),
+                        isExpanded: true,
+                        initialValue: _species,
+                        decoration: const InputDecoration(labelText: 'Species'),
+                        items: <DropdownMenuItem<String>>[
+                          for (final String species in kCommonSpecies)
+                            DropdownMenuItem<String>(
+                              value: species,
+                              child: Text(species),
+                            ),
+                        ],
+                        onChanged: _saving
+                            ? null
+                            : (String? value) {
+                                if (value != null) {
+                                  setState(() => _species = value);
+                                }
+                              },
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    SizedBox(
+                      width: weightWidth,
+                      child: TextFormField(
+                        key: const ValueKey<String>('first-run-weight'),
+                        controller: _weight,
+                        enabled: !_saving,
+                        maxLength: 10,
+                        validator: (String? value) {
+                          final double? weight = _parseWeight(value);
+                          if (weight == null ||
+                              !weight.isFinite ||
+                              weight <= 0 ||
+                              weight > 300) {
+                            return 'Use 0–300 kg, above zero.';
+                          }
+                          return null;
+                        },
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (String? value) {
-                            if (value != null) {
-                              setState(() => _species = value);
-                            }
-                          },
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                SizedBox(
-                  width: 110,
-                  child: TextFormField(
-                    key: const ValueKey<String>('first-run-weight'),
-                    controller: _weight,
-                    enabled: !_saving,
-                    maxLength: 10,
-                    validator: (String? value) {
-                      final double? weight = _parseWeight(value);
-                      if (weight == null ||
-                          !weight.isFinite ||
-                          weight <= 0 ||
-                          weight > 300) {
-                        return 'Use 0–300 kg, above zero.';
-                      }
-                      return null;
-                    },
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Weight (kg)',
+                          counterText: '',
+                          errorMaxLines: 3,
+                        ),
+                      ),
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Weight (kg)',
-                      counterText: '',
-                      errorMaxLines: 3,
-                    ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: AppSpacing.md),
             IgnorePointer(

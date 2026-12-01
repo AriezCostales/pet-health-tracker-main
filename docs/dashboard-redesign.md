@@ -1,6 +1,6 @@
 # Dashboard redesign
 
-The redesigned Pet Health Tracker uses the same Flutter routes, controllers, and
+The redesigned PetLog app uses the same Flutter routes, controllers, and
 SQLite data on web, Windows, Android, iOS, and macOS. The dashboard takes its
 visual cues from the supplied reference, including off-white surfaces, muted teal,
 status-tinted metrics, compact panels, and a branded navigation rail.

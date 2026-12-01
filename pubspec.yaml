@@ -1,5 +1,5 @@
 name: pet_health_tracker
-description: "Pet Health Tracker — an offline pet health and vet appointment tracker."
+description: "PetLog — an offline pet health and vet appointment tracker."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -35,3 +35,15 @@ flutter:
   # the CLI validates with `sqlite3 :memory: ".read db/schema.sql"`.
   assets:
     - db/schema.sql
+    - assets/brand/petlog_logo.webp
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/brand/Manrope-400.ttf
+          weight: 400
+        - asset: assets/brand/Manrope-500.ttf
+          weight: 500
+        - asset: assets/brand/Manrope-600.ttf
+          weight: 600
+        - asset: assets/brand/Manrope-700.ttf
+          weight: 700

@@ -19,7 +19,7 @@ class MainFlutterWindow: NSWindow {
       )
     )
     self.styleMask.remove(.resizable)
-    self.title = "Pet Health Tracker"
+    self.title = "PetLog"
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
