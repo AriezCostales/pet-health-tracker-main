@@ -276,6 +276,10 @@ class WorkspaceBar extends StatelessWidget {
                 IconButton.filled(
                   key: const ValueKey<String>('centre-action'),
                   tooltip: 'Quick actions',
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.accentSurface,
+                    foregroundColor: AppColors.accent,
+                  ),
                   onPressed: onQuickActions,
                   icon: const Icon(Icons.add, size: 20),
                 )
@@ -284,6 +288,9 @@ class WorkspaceBar extends StatelessWidget {
                   message: 'Quick actions (Ctrl+N)',
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accentSurface,
+                      foregroundColor: AppColors.accent,
+                      iconColor: AppColors.accent,
                       minimumSize: const Size(0, 44),
                       shape: RoundedRectangleBorder(
                         borderRadius: AppRadii.controlRadius,
