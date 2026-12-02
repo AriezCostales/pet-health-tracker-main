@@ -267,11 +267,15 @@ class _HomeScreenState extends State<HomeScreen> {
     _goTo(Routes.appointments);
   }
 
+  final Set<(int, JournalKind)> _pendingQuickLogs = {};
+
   Future<void> _quickLog(JournalKind kind) async {
     final Pet? pet = _activePet();
     if (pet == null) {
       return;
     }
+    final key = (pet.id, kind);
+    if (!_pendingQuickLogs.add(key)) return;
     try {
       final JournalEntry entry = await _controller!.quickLog(
         pet: pet,
@@ -286,6 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
       _showMessage("Couldn't save that entry.");
+    } finally {
+      _pendingQuickLogs.remove(key);
     }
   }
 
@@ -589,39 +595,31 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: AppSpacing.lg),
         AdaptiveColumns(
           minColumnWidth: 352,
-          first: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _petsPanel(pets),
-              const SizedBox(height: AppSpacing.lg),
-              _attentionPanel(pets),
-            ],
+          first: _petsPanel(pets),
+          second: _attentionPanel(pets),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        AdaptiveColumns(
+          minColumnWidth: 352,
+          first: WorkspacePanel(
+            title: 'Upcoming visits',
+            action: TextButton(
+              onPressed: _openAppointments,
+              child: const Text('View appointments'),
+            ),
+            child: _upcomingVisits(
+              dashboard.nextAppointments,
+              names,
+              embedded: true,
+            ),
           ),
-          second: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              WorkspacePanel(
-                title: 'Upcoming visits',
-                action: TextButton(
-                  onPressed: _openAppointments,
-                  child: const Text('View appointments'),
-                ),
-                child: _upcomingVisits(
-                  dashboard.nextAppointments,
-                  names,
-                  embedded: true,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              WorkspacePanel(
-                title: 'Recent journal',
-                action: TextButton(
-                  onPressed: _openJournal,
-                  child: const Text('View journal'),
-                ),
-                child: _recentEntries(dashboard, names),
-              ),
-            ],
+          second: WorkspacePanel(
+            title: 'Recent journal',
+            action: TextButton(
+              onPressed: _openJournal,
+              child: const Text('View journal'),
+            ),
+            child: _recentEntries(dashboard, names),
           ),
         ),
       ],
@@ -697,11 +695,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _petsPanel(List<PetOverview> pets) => WorkspacePanel(
     title: 'Pets (${pets.length})',
-    action: TextButton.icon(
-      key: const ValueKey<String>('add-pet-card'),
-      onPressed: _openAddPet,
-      icon: const Icon(Icons.add, size: 18),
-      label: const Text('Add a pet'),
+    action: Wrap(
+      children: [
+        TextButton(
+          onPressed: () =>
+              AppShellSelection.maybeOf(context)
+                  ?.select(AppShellSelection.pets),
+          child: const Text('View all pets'),
+        ),
+        TextButton.icon(
+          key: const ValueKey<String>('add-pet-card'),
+          onPressed: _openAddPet,
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Add a pet'),
+        ),
+      ],
     ),
     child: Column(
       children: <Widget>[
@@ -742,6 +750,12 @@ class _HomeScreenState extends State<HomeScreen> {
           });
     return WorkspacePanel(
       title: 'Needs attention',
+      action: TextButton(
+        onPressed: () =>
+            AppShellSelection.maybeOf(context)
+                ?.select(AppShellSelection.vaccinations),
+        child: const Text('View vaccinations'),
+      ),
       child: attention.isEmpty
           ? const Padding(
               padding: EdgeInsets.all(AppSpacing.lg),

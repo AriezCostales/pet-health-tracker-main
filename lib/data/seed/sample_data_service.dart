@@ -53,7 +53,8 @@ Future<bool> demoHouseholdExists(Database db) async {
 }
 
 /// `id IN (?, ?, …)` for [ids]; never empty at the call sites.
-String _whereIn(List<int> ids) => 'id IN (${List<String>.filled(ids.length, '?').join(', ')})';
+String _whereIn(List<int> ids) =>
+    'id IN (${List<String>.filled(ids.length, '?').join(', ')})';
 
 /// Inserts the two-pet demo household: one dog with an overdue rabies booster,
 /// one cat, a few journal entries, a due-soon vaccine, one upcoming and one past
@@ -259,11 +260,7 @@ Future<void> clearDemoHousehold(Database db) async {
     );
     // Deleting the demo pets cascades to their journal, vaccination and
     // clinical rows; the owner's rows are never in these lists.
-    await txn.delete(
-      'pet',
-      where: _whereIn(demoPetIds),
-      whereArgs: demoPetIds,
-    );
+    await txn.delete('pet', where: _whereIn(demoPetIds), whereArgs: demoPetIds);
   });
 }
 

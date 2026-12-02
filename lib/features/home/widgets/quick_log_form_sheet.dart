@@ -28,7 +28,7 @@ Future<JournalEntry?> showQuickLogForm(
 }) {
   return showAppSheet<JournalEntry>(
     context,
-    (BuildContext context) => _QuickLogForm(
+    (BuildContext context) => QuickLogForm(
       pet: pet,
       initialKind: kind,
       initialWhen: initialWhen,
@@ -37,29 +37,33 @@ Future<JournalEntry?> showQuickLogForm(
   );
 }
 
-class _QuickLogForm extends StatefulWidget {
-  const _QuickLogForm({
+class QuickLogForm extends StatefulWidget {
+  const QuickLogForm({
+    super.key,
+    this.onSaved,
     required this.pet,
     required this.initialKind,
     required this.initialWhen,
     required this.onSave,
   });
 
+  final ValueChanged<JournalEntry>? onSaved;
   final Pet pet;
   final JournalKind initialKind;
   final DateTime initialWhen;
   final Future<JournalEntry> Function(JournalDraft draft) onSave;
 
   @override
-  State<_QuickLogForm> createState() => _QuickLogFormState();
+  State<QuickLogForm> createState() => _QuickLogFormState();
 }
 
-class _QuickLogFormState extends State<_QuickLogForm> {
+class _QuickLogFormState extends State<QuickLogForm> {
   late JournalKind _kind = widget.initialKind;
   late DateTime _when = widget.initialWhen;
   final TextEditingController _note = TextEditingController();
   final TextEditingController _duration = TextEditingController();
   bool _saving = false;
+  String? _durationError;
 
   @override
   void dispose() {
@@ -109,7 +113,13 @@ class _QuickLogFormState extends State<_QuickLogForm> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
+    if (_saving) return;
+    final error = journalDurationError(_duration.text);
+    setState(() {
+      _durationError = error;
+      _saving = error == null;
+    });
+    if (error != null) return;
     try {
       final JournalEntry entry = await widget.onSave(
         JournalDraft(
@@ -123,7 +133,14 @@ class _QuickLogFormState extends State<_QuickLogForm> {
       if (!mounted) {
         return;
       }
-      Navigator.of(context).pop(entry);
+      if (widget.onSaved case final onSaved?) {
+        setState(() => _saving = false);
+        _note.clear();
+        _duration.clear();
+        onSaved(entry);
+      } else {
+        Navigator.of(context).pop(entry);
+      }
     } catch (_) {
       if (!mounted) {
         return;
@@ -140,99 +157,131 @@ class _QuickLogFormState extends State<_QuickLogForm> {
     return PopScope(
       canPop: !_saving,
       child: AppSheetBody(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              'Log for ${widget.pet.name}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'The chip saves the kind and now. Everything else goes here.',
-              style: AppTextStyles.caption,
-            ),
-            const SectionLabel(
-              'Kind',
-              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.sm),
-            ),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: <Widget>[
-                for (final JournalKind kind in JournalKind.values)
-                  AppChip(
-                    key: ValueKey<String>('form-kind-${kind.wire}'),
-                    label: kind.label,
-                    dense: true,
-                    tone: _kind == kind
-                        ? AppChipTone.accent
-                        : AppChipTone.neutral,
-                    icon: Icon(
-                      _kind == kind ? Icons.check : journalKindIcon(kind),
-                      color: AppColors.accent,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                widget.onSaved == null
+                    ? 'Log for ${widget.pet.name}'
+                    : 'New entry',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                widget.onSaved == null
+                    ? 'The chip saves the kind and now. Everything else goes here.'
+                    : 'Choose a kind and add any details you want to keep.',
+                style: AppTextStyles.caption,
+              ),
+              const SectionLabel(
+                'Kind',
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.sm,
+                ),
+              ),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: <Widget>[
+                  for (final JournalKind kind in JournalKind.values)
+                    AppChip(
+                      key: ValueKey<String>('form-kind-${kind.wire}'),
+                      label: kind.label,
+                      dense: true,
+                      tone: _kind == kind
+                          ? AppChipTone.accent
+                          : AppChipTone.neutral,
+                      icon: Icon(
+                        _kind == kind ? Icons.check : journalKindIcon(kind),
+                        color: AppColors.accent,
+                      ),
+                      onTap: () => setState(() => _kind = kind),
                     ),
-                    onTap: () => setState(() => _kind = kind),
-                  ),
-              ],
-            ),
-            const SectionLabel(
-              'When',
-              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.sm),
-            ),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const ValueKey<String>('form-date'),
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                    label: Text(formatFullDate(_when)),
-                  ),
+                ],
+              ),
+              const SectionLabel(
+                'When',
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.sm,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    key: const ValueKey<String>('form-time'),
-                    onPressed: _pickTime,
-                    icon: const Icon(Icons.schedule, size: 18),
-                    label: Text(formatTimeOfDay(_when)),
+              ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey<String>('form-date'),
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(formatFullDate(_when)),
+                    ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey<String>('form-time'),
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.schedule, size: 18),
+                      label: Text(formatTimeOfDay(_when)),
+                    ),
+                  ),
+                ],
+              ),
+              const SectionLabel(
+                'Note',
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.sm,
                 ),
-              ],
-            ),
-            const SectionLabel(
-              'Note',
-              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.sm),
-            ),
-            TextField(
-              key: const ValueKey<String>('form-note'),
-              controller: _note,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'What happened?'),
-            ),
-            const SectionLabel(
-              'Duration',
-              padding: EdgeInsets.fromLTRB(0, AppSpacing.lg, 0, AppSpacing.sm),
-            ),
-            TextField(
-              key: const ValueKey<String>('form-duration'),
-              controller: _duration,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(hintText: 'Minutes (optional)'),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: 'Save entry',
-              onPressed: _saving ? null : _save,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+              ),
+              TextField(
+                key: const ValueKey<String>('form-note'),
+                controller: _note,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(hintText: 'What happened?'),
+              ),
+              const SectionLabel(
+                'Duration',
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.sm,
+                ),
+              ),
+              TextField(
+                key: const ValueKey<String>('form-duration'),
+                controller: _duration,
+                keyboardType: TextInputType.number,
+                onChanged: (_) {
+                  if (_durationError != null) {
+                    setState(() => _durationError = null);
+                  }
+                },
+                decoration: InputDecoration(
+                  hintText: 'Minutes (optional)',
+                  errorText: _durationError,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              PrimaryButton(
+                label: 'Save entry',
+                onPressed: _saving ? null : _save,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

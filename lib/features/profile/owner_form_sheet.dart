@@ -63,6 +63,7 @@ class _OwnerFormSheetState extends State<OwnerFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final String name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = 'Add your name');

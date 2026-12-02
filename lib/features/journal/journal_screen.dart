@@ -12,7 +12,6 @@ import '../../app/app_scope.dart';
 import '../../app/navigation_requests.dart';
 import '../../app/shell/app_shell.dart';
 import '../../domain/models/journal_entry.dart';
-import '../../domain/models/pet.dart';
 import '../../ui/format/app_formats.dart';
 import '../../ui/kit/workspace_panel.dart';
 import '../../ui/kit/app_chip.dart';
@@ -23,6 +22,8 @@ import '../../ui/kit/section_label.dart';
 import '../../ui/layout/adaptive_layout.dart';
 import '../../ui/theme/app_theme.dart';
 import 'journal_controller.dart';
+import '../home/widgets/quick_log_form_sheet.dart';
+import '../../ui/kit/app_card.dart';
 import 'journal_day_groups.dart';
 import 'journal_entry_sheet.dart';
 
@@ -116,11 +117,21 @@ class _JournalScreenState extends State<JournalScreen> {
   }
 }
 
-class _JournalBody extends StatelessWidget {
+class _JournalBody extends StatefulWidget {
   const _JournalBody({required this.controller, required this.onEdit});
 
   final JournalController controller;
   final ValueChanged<JournalEntry> onEdit;
+
+  @override
+  State<_JournalBody> createState() => _JournalBodyState();
+}
+
+class _JournalBodyState extends State<_JournalBody> {
+  JournalController get controller => widget.controller;
+  JournalKind? _kind;
+  String _query = '';
+  int? _draftPet;
 
   @override
   Widget build(BuildContext context) {
@@ -139,17 +150,36 @@ class _JournalBody extends StatelessWidget {
         action: SecondaryButton(label: 'Try again', onPressed: controller.load),
       );
     }
+    final bool wide = AppLayout.usesDesktopLayout(context);
+    final List<JournalEntry> entries = controller.visibleEntries
+        .where(
+          (entry) =>
+              !wide ||
+              ((_kind == null || entry.kind == _kind) &&
+                  '${entry.title} ${entry.note ?? ''} ${controller.petNameFor(entry.petId)}'
+                      .toLowerCase()
+                      .contains(_query.trim().toLowerCase())),
+        )
+        .toList();
     final List<JournalDayGroup> groups = groupJournalEntriesByDay(
-      controller.visibleEntries,
+      entries,
       controller.localToday,
     );
-    final bool wide = AppLayout.usesDesktopLayout(context);
-    final Widget petFilter = _JournalPetFilterRow(controller: controller);
+    final bool showFilterColumn =
+        wide &&
+        MediaQuery.sizeOf(context).width >= 1500 &&
+        controller.pets.isNotEmpty;
+    final Widget petFilter = _JournalPetFilterRow(
+      controller: controller,
+      vertical: showFilterColumn,
+    );
     final List<Widget> children = <Widget>[
       if (wide)
         Row(
           children: <Widget>[
-            Expanded(child: petFilter),
+            Expanded(
+              child: showFilterColumn ? const SizedBox.shrink() : petFilter,
+            ),
             const SizedBox(width: AppSpacing.sm),
             TextButton.icon(
               onPressed: controller.load,
@@ -161,7 +191,42 @@ class _JournalBody extends StatelessWidget {
       else
         petFilter,
     ];
-    if (controller.visibleEntries.isEmpty) {
+    if (wide) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (!showFilterColumn)
+                DropdownButton<JournalKind>(
+                  value: _kind,
+                  items: [
+                    const DropdownMenuItem(child: Text('All kinds')),
+                    for (final kind in JournalKind.values)
+                      DropdownMenuItem(value: kind, child: Text(kind.label)),
+                  ],
+                  onChanged: (value) => setState(() => _kind = value),
+                ),
+              SizedBox(
+                width: 210,
+                child: TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: const InputDecoration(
+                    labelText: 'Search notes',
+                    prefixIcon: Icon(Icons.search),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (entries.isEmpty) {
       final bool filtered = controller.petFilterId != null;
       children.add(
         Padding(
@@ -176,7 +241,11 @@ class _JournalBody extends StatelessWidget {
             icon: filtered
                 ? Icons.filter_alt_off_outlined
                 : Icons.menu_book_outlined,
-            title: filtered ? 'Nothing for this pet' : 'No entries yet',
+            title: wide && (_kind != null || _query.isNotEmpty)
+                ? 'No matching entries'
+                : filtered
+                ? 'Nothing for this pet'
+                : 'No entries yet',
             message: filtered
                 ? 'No journal entries for this pet yet — pick another pet or '
                       '“All pets”.'
@@ -212,7 +281,7 @@ class _JournalBody extends StatelessWidget {
             ),
             showDivider: index < group.entries.length - 1,
             horizontalInset: AppSpacing.md,
-            onTap: () => onEdit(entry),
+            onTap: () => widget.onEdit(entry),
           ),
         );
       }
@@ -229,6 +298,96 @@ class _JournalBody extends StatelessWidget {
       } else {
         children.addAll(rows);
       }
+    }
+
+    if (wide &&
+        MediaQuery.sizeOf(context).width >= 1200 &&
+        controller.pets.isNotEmpty) {
+      final services = AppScope.of(context);
+      final pet =
+          controller.pets.where((pet) => pet.id == _draftPet).firstOrNull ??
+          controller.pets.first;
+      return PageContent(
+        child: ListView(
+          key: const ValueKey<String>('journal-list'),
+          padding: EdgeInsets.all(AppLayout.pageGutter(context)),
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showFilterColumn) ...[
+                  SizedBox(
+                    width: 160,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SectionLabel('Pets'),
+                        petFilter,
+                        const SectionLabel('Kinds'),
+                        for (final kind in [null, ...JournalKind.values])
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.xs,
+                            ),
+                            child: AppChip(
+                              label: kind?.label ?? 'All kinds',
+                              selected: _kind == kind,
+                              onTap: () => setState(() => _kind = kind),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                SizedBox(
+                  width: 350,
+                  child: AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DropdownButton<int>(
+                          value: pet.id,
+                          isExpanded: true,
+                          items: [
+                            for (final item in controller.pets)
+                              DropdownMenuItem(
+                                value: item.id,
+                                child: Text(
+                                  item.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (id) => setState(() => _draftPet = id),
+                        ),
+                        QuickLogForm(
+                          key: ValueKey(pet.id),
+                          pet: pet,
+                          initialKind: JournalKind.values.first,
+                          initialWhen: services.now().toLocal(),
+                          onSave: services.journal.create,
+                          onSaved: (_) {
+                            NavigationRequests.bumpHousehold();
+                            showAppSnack(context, 'Entry saved.');
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
     }
 
     return PageContent(
@@ -256,14 +415,37 @@ class _JournalBody extends StatelessWidget {
 
 /// "All pets" plus one chip per pet, mirroring the appointments filter.
 class _JournalPetFilterRow extends StatelessWidget {
-  const _JournalPetFilterRow({required this.controller});
+  const _JournalPetFilterRow({required this.controller, this.vertical = false});
 
   final JournalController controller;
+  final bool vertical;
 
   @override
   Widget build(BuildContext context) {
-    if (controller.pets.length < 2) {
+    if (controller.pets.length < 2 && !vertical) {
       return const SizedBox.shrink();
+    }
+    final chips = <Widget>[
+      AppChip(
+        key: const ValueKey<String>('journal-pet-filter-all'),
+        label: 'All pets',
+        selected: controller.petFilterId == null,
+        onTap: () => controller.selectPet(null),
+      ),
+      for (final pet in controller.pets)
+        AppChip(
+          key: ValueKey<String>('journal-pet-filter-${pet.id}'),
+          label: pet.name,
+          selected: controller.petFilterId == pet.id,
+          onTap: () => controller.selectPet(pet.id),
+        ),
+    ];
+    if (vertical) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xs,
+        children: chips,
+      );
     }
     return Padding(
       padding: EdgeInsets.only(
@@ -271,26 +453,7 @@ class _JournalPetFilterRow extends StatelessWidget {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(
-          children: <Widget>[
-            AppChip(
-              key: const ValueKey<String>('journal-pet-filter-all'),
-              label: 'All pets',
-              selected: controller.petFilterId == null,
-              onTap: () => controller.selectPet(null),
-            ),
-            for (final Pet pet in controller.pets)
-              Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.sm),
-                child: AppChip(
-                  key: ValueKey<String>('journal-pet-filter-${pet.id}'),
-                  label: pet.name,
-                  selected: controller.petFilterId == pet.id,
-                  onTap: () => controller.selectPet(pet.id),
-                ),
-              ),
-          ],
-        ),
+        child: Row(spacing: AppSpacing.sm, children: chips),
       ),
     );
   }

@@ -167,7 +167,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-
   testWidgets('a write from elsewhere refreshes this already-open tab', (
     WidgetTester tester,
   ) async {

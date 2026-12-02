@@ -27,7 +27,11 @@ void main() {
   }
 
   testWidgets('tapping a dot jumps to that pet', (WidgetTester tester) async {
-    final List<int> chosen = await pumpDots(tester, petCount: 4, currentIndex: 0);
+    final List<int> chosen = await pumpDots(
+      tester,
+      petCount: 4,
+      currentIndex: 0,
+    );
     await tester.tap(find.byKey(const ValueKey<String>('pet-dot-2')));
     expect(chosen, <int>[2]);
   });
@@ -35,7 +39,11 @@ void main() {
   testWidgets('holding the dots and sliding scrubs through pets', (
     WidgetTester tester,
   ) async {
-    final List<int> chosen = await pumpDots(tester, petCount: 5, currentIndex: 0);
+    final List<int> chosen = await pumpDots(
+      tester,
+      petCount: 5,
+      currentIndex: 0,
+    );
 
     final Offset start = tester.getCenter(
       find.byKey(const ValueKey<String>('pet-dot-0')),

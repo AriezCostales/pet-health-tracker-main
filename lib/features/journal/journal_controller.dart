@@ -24,6 +24,7 @@ class JournalController extends ChangeNotifier {
   bool _isLoading = true;
   String? _loadError;
   bool _disposed = false;
+  int _loadVersion = 0;
 
   /// Household feed, newest first (the repository's order).
   List<JournalEntry> get entries => _entries;
@@ -68,18 +69,23 @@ class JournalController extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    final version = ++_loadVersion;
     _isLoading = true;
     _loadError = null;
     _notify();
     try {
-      final List<JournalEntry> entries = await _services.journal.listHousehold(
-        petId: _petFilterId,
-      );
-      final List<Pet> pets = await _services.pets.list();
+      final pets = await _services.pets.list();
+      if (_disposed || version != _loadVersion) return;
+      final petId = _petFilterId;
+      final filter = pets.any((pet) => pet.id == petId) ? petId : null;
+      final entries = await _services.journal.listHousehold(petId: filter);
+      if (_disposed || version != _loadVersion) return;
+      _petFilterId = filter;
       _entries = entries;
       _pets = pets;
       _petNames = <int, String>{for (final Pet pet in pets) pet.id: pet.name};
     } catch (_) {
+      if (_disposed || version != _loadVersion) return;
       _loadError = 'The journal could not be loaded.';
     }
     _isLoading = false;
@@ -89,19 +95,13 @@ class JournalController extends ChangeNotifier {
   /// Saves the edit sheet's values and refreshes the feed.
   Future<JournalEntry> updateEntry(int id, JournalDraft draft) async {
     final JournalEntry updated = await _services.journal.update(id, draft);
-    await _reloadAfterMutation();
+    await load();
     return updated;
   }
 
   Future<void> deleteEntry(int id) async {
     await _services.journal.delete(id);
-    await _reloadAfterMutation();
-  }
-
-  Future<void> _reloadAfterMutation() async {
-    _entries = await _services.journal.listHousehold(petId: _petFilterId);
-    _loadError = null;
-    _notify();
+    await load();
   }
 
   void _notify() {

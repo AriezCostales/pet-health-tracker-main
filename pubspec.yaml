@@ -35,7 +35,7 @@ flutter:
   # the CLI validates with `sqlite3 :memory: ".read db/schema.sql"`.
   assets:
     - db/schema.sql
-    - assets/brand/petlog_logo.webp
+    - assets/brand/petlog_logo.png
   fonts:
     - family: Manrope
       fonts:

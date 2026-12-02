@@ -20,6 +20,8 @@ import '../../ui/layout/adaptive_layout.dart';
 import '../../ui/theme/app_theme.dart';
 import '../../ui/theme/status_style.dart';
 import 'appointment_actions_sheet.dart';
+import 'appointment_form_sheet.dart';
+import '../../ui/kit/workspace_table.dart';
 import 'appointments_controller.dart';
 
 /// Appointments destination.
@@ -33,6 +35,10 @@ class AppointmentsScreen extends StatefulWidget {
 class _AppointmentsScreenState extends State<AppointmentsScreen> {
   AppointmentsController? _controller;
   bool _branchActive = false;
+  bool _calendar = false;
+  DateTime? _day;
+  String _query = '';
+  bool? _ascending;
 
   @override
   void didChangeDependencies() {
@@ -177,6 +183,21 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                           ),
                         ),
                       ),
+                      if (wide && MediaQuery.sizeOf(context).width >= 1000)
+                        TextButton.icon(
+                          onPressed: () async {
+                            final saved = await showAppointmentBookingSheet(
+                              context,
+                              services: AppScope.of(context),
+                              initialPetId: controller.petFilterId,
+                            );
+                            if (saved == true && mounted) {
+                              NavigationRequests.bumpHousehold();
+                            }
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('Book visit'),
+                        ),
                       if (wide)
                         IconButton(
                           onPressed: controller.refresh,
@@ -188,8 +209,66 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                 ),
                 if (controller.pets.isNotEmpty)
                   _PetFilterRow(controller: controller),
+                if (wide && MediaQuery.sizeOf(context).width >= 1000)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      0,
+                      gutter,
+                      AppSpacing.md,
+                    ),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 220,
+                          child: TextFormField(
+                            initialValue: _query,
+                            onChanged: (value) =>
+                                setState(() => _query = value),
+                            decoration: const InputDecoration(
+                              labelText: 'Search visits',
+                              isDense: true,
+                              prefixIcon: Icon(Icons.search),
+                            ),
+                          ),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Table'),
+                          selected: !_calendar,
+                          onSelected: (_) => setState(() => _calendar = false),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Calendar'),
+                          selected: _calendar,
+                          onSelected: (_) => setState(() => _calendar = true),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: _AppointmentsBody(
+                    calendarDay:
+                        wide &&
+                            _calendar &&
+                            MediaQuery.sizeOf(context).width >= 1000
+                        ? (_day ??
+                              (controller
+                                          .appointments
+                                          .firstOrNull
+                                          ?.scheduledAt ??
+                                      AppScope.of(context).now())
+                                  .toLocal())
+                        : null,
+                    onSelectDay: (day) => setState(() => _day = day),
+                    query: wide && MediaQuery.sizeOf(context).width >= 1000
+                        ? _query
+                        : '',
+                    ascending:
+                        _ascending ??
+                        controller.tab == AppointmentsTab.upcoming,
+                    onSort: (_, value) => setState(() => _ascending = value),
                     controller: controller,
                     onOpen: (Appointment appointment) =>
                         _openActions(context, appointment),
@@ -243,7 +322,20 @@ class _PetFilterRow extends StatelessWidget {
 }
 
 class _AppointmentsBody extends StatelessWidget {
-  const _AppointmentsBody({required this.controller, required this.onOpen});
+  const _AppointmentsBody({
+    required this.controller,
+    required this.onOpen,
+    required this.calendarDay,
+    required this.onSelectDay,
+    required this.query,
+    required this.ascending,
+    required this.onSort,
+  });
+  final String query;
+  final bool ascending;
+  final DataColumnSortCallback onSort;
+  final DateTime? calendarDay;
+  final ValueChanged<DateTime> onSelectDay;
 
   final AppointmentsController controller;
   final ValueChanged<Appointment> onOpen;
@@ -265,7 +357,7 @@ class _AppointmentsBody extends StatelessWidget {
         action: SecondaryButton(label: 'Try again', onPressed: controller.load),
       );
     }
-    if (controller.appointments.isEmpty) {
+    if (controller.appointments.isEmpty && calendarDay == null) {
       final bool upcoming = controller.tab == AppointmentsTab.upcoming;
       return EmptyState(
         key: const ValueKey<String>('appointments-empty'),
@@ -277,8 +369,17 @@ class _AppointmentsBody extends StatelessWidget {
       );
     }
     final bool wide = AppLayout.usesDesktopLayout(context);
+    final term = query.trim().toLowerCase();
+    final shown = controller.appointments
+        .where(
+          (visit) =>
+              '${visit.clinicName} ${visit.purpose} ${visit.status.label} ${controller.petLabelFor(visit.petId)}'
+                  .toLowerCase()
+                  .contains(term),
+        )
+        .toList();
     Widget cardAt(int index) {
-      final Appointment appointment = controller.appointments[index];
+      final Appointment appointment = shown[index];
       return _AppointmentCard(
         key: ValueKey<String>('appointment-card-${appointment.id}'),
         appointment: appointment,
@@ -292,9 +393,108 @@ class _AppointmentsBody extends StatelessWidget {
         final double gutter = wide
             ? AppLayout.pageGutter(context)
             : AppSpacing.xl;
-        final bool twoColumns =
-            wide && constraints.maxWidth - gutter * 2 >= 720;
-        final int count = controller.appointments.length;
+        final double available = constraints.maxWidth - gutter * 2;
+        if (wide && available >= 720) {
+          final day = calendarDay;
+          final visits =
+              controller.appointments
+                  .where(
+                    (visit) =>
+                        day == null ||
+                        DateUtils.isSameDay(day, visit.scheduledAt.toLocal()),
+                  )
+                  .toList()
+                ..sort(
+                  (a, b) => ascending
+                      ? a.scheduledAt.compareTo(b.scheduledAt)
+                      : b.scheduledAt.compareTo(a.scheduledAt),
+                );
+          final table = WorkspaceTable(
+            sortColumnIndex: 0,
+            sortAscending: ascending,
+            columns: [
+              DataColumn(label: const Text('When'), onSort: onSort),
+              DataColumn(label: Text('Pet')),
+              DataColumn(label: Text('Clinic')),
+              DataColumn(label: Text('Purpose')),
+              DataColumn(label: Text('Status')),
+              DataColumn(label: Text('Actions')),
+            ],
+            rows: [
+              for (final visit in visits)
+                DataRow(
+                  cells: [
+                    DataCell(Text(formatDateTimeLabel(visit.scheduledAt))),
+                    DataCell(Text(controller.petLabelFor(visit.petId))),
+                    DataCell(
+                      SizedBox(
+                        width: 150,
+                        child: Text(
+                          visit.clinicName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      SizedBox(
+                        width: 120,
+                        child: Text(
+                          visit.purpose,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      WorkspaceStatus(
+                        visit.status.label,
+                        foreground: appointmentStatusPalette(visit.status)
+                            .foreground,
+                        background: appointmentStatusPalette(visit.status)
+                            .background,
+                      ),
+                    ),
+                    DataCell(
+                      TextButton(
+                        onPressed: () => onOpen(visit),
+                        child: const Text('Manage'),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          );
+          return ListView(
+            key: const ValueKey<String>('appointments-list'),
+            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, gutter),
+            children: [
+              if (day != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 350,
+                    child: CalendarDatePicker(
+                      initialDate: day,
+                      firstDate: DateTime(day.year - 100),
+                      lastDate: DateTime(day.year + 100),
+                      onDateChanged: onSelectDay,
+                    ),
+                  ),
+                ),
+              if (visits.isEmpty)
+                Text(
+                  day == null
+                      ? 'No matching visits.'
+                      : 'No visits on this date.',
+                )
+              else
+                table,
+            ],
+          );
+        }
+        final int count = shown.length;
+        if (count == 0) return const Center(child: Text('No matching visits.'));
         return RefreshIndicator(
           onRefresh: controller.refresh,
           color: AppColors.accent,
@@ -307,27 +507,10 @@ class _AppointmentsBody extends StatelessWidget {
               gutter,
               wide ? gutter : kShellContentBottomPadding,
             ),
-            itemCount: twoColumns ? (count + 1) ~/ 2 : count,
+            itemCount: count,
             separatorBuilder: (BuildContext context, int index) =>
                 const SizedBox(height: AppSpacing.md),
-            itemBuilder: (BuildContext context, int index) {
-              if (!twoColumns) {
-                return cardAt(index);
-              }
-              final int first = index * 2;
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(child: cardAt(first)),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: first + 1 < count
-                        ? cardAt(first + 1)
-                        : const SizedBox(),
-                  ),
-                ],
-              );
-            },
+            itemBuilder: (context, index) => cardAt(index),
           ),
         );
       },

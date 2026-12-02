@@ -94,6 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       owner: owner,
     );
     if ((saved ?? false) && mounted) {
+      NavigationRequests.bumpHousehold();
       await _controller.load();
     }
   }
@@ -101,6 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _addPet() async {
     final bool? saved = await showPetForm(context, services: _services);
     if ((saved ?? false) && mounted) {
+      NavigationRequests.bumpHousehold();
       await _controller.load();
     }
   }

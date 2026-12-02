@@ -66,6 +66,7 @@ class _HealthRecordFormSheetState extends State<HealthRecordFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final String? condition = trimmedOrNull(_condition.text);
     final String? diagnosis = trimmedOrNull(_diagnosis.text);
     if (condition == null && diagnosis == null) {

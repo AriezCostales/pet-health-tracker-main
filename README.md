@@ -1,6 +1,6 @@
 # PetLog
 
-<img src="assets/brand/petlog_logo.webp" width="112" alt="PetLog logo">
+<img src="assets/brand/petlog_logo.png" width="112" alt="PetLog logo">
 
 **Keeping care on record.**
 
@@ -29,6 +29,22 @@ layouts use a workspace sidebar, wider lists, and dialogs. See the
 layout, the files changed, and verification. The
 [desktop implementation notes](docs/adaptive-desktop.md) explain the Windows
 runner and local storage.
+
+## Desktop workspace
+
+- Welcome uses a split presentation at larger desktop sizes and keeps the same
+  household form on smaller screens.
+- The desktop sidebar adds Pets, Vaccinations and Health records. Pets can be
+  searched and edited. Vaccinations can be filtered and new doses appended.
+  Clinical notes remain append-only.
+- The Dashboard places Pets beside Needs attention and Upcoming visits beside
+  Recent journal when both columns fit.
+- Appointments offers a table and a day picker on wide windows and uses visit
+  cards in narrow windows. The Journal adds desktop search, kind filters and
+  an inline composer.
+- Desktop follows the host platform when the browser window grows or shrinks.
+  Mobile keeps its four-tab bar. Both use the same SQLite repositories and
+  forms. No database migration is required.
 
 ## Running it
 
@@ -321,7 +337,7 @@ WebP assets are listed as additions.
 - `android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png`
 - `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
 - `assets/brand/petlog_icon.webp`
-- `assets/brand/petlog_logo.webp`
+- `assets/brand/petlog_logo.png`
 - `docs/adaptive-desktop.md`
 - `docs/dashboard-redesign.md`
 - `docs/demo-script.md`

@@ -22,18 +22,22 @@ void main() {
       'Roboto': '/System/Library/Fonts/Supplemental/Arial.ttf',
       'MaterialIcons':
           '/Users/daniel/Documents/Coding Projects/School/School Project (AppDev)/'
-              'Final Project/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+          'Final Project/.flutter-sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     }.entries) {
       final File f = File(e.value);
       if (!f.existsSync()) continue;
       final FontLoader l = FontLoader(e.key)
-        ..addFont(Future<ByteData>.value(ByteData.sublistView(f.readAsBytesSync())));
+        ..addFont(
+          Future<ByteData>.value(ByteData.sublistView(f.readAsBytesSync())),
+        );
       await l.load();
     }
   });
 
   late SqliteHarness harness;
-  setUp(() async => harness = await openHarness(seedDemo: true, inMemory: true));
+  setUp(
+    () async => harness = await openHarness(seedDemo: true, inMemory: true),
+  );
   tearDown(() async => harness.dispose());
 
   Future<void> shot(WidgetTester tester, String name) async {

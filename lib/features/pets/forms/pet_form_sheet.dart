@@ -102,6 +102,7 @@ class _PetFormSheetState extends State<PetFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final double weight =
         double.tryParse(_weight.text.trim().replaceAll(',', '.')) ?? 0;
     final PetDraft draft = PetDraft(

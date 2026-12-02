@@ -2,7 +2,6 @@
 /// the "Last visit" line with its chevron.
 library;
 
-
 import 'package:flutter/material.dart';
 
 import '../../../domain/dashboard.dart';

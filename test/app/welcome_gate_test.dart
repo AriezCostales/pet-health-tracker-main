@@ -74,7 +74,8 @@ void main() {
 
     final Finder welcome = keyed('first-run-card');
     expect(welcome, findsOneWidget);
-    expect(tester.getSize(welcome).width, 680);
+    expect(tester.getSize(welcome).width, 1024);
+    expect(find.text('Let’s set up your household'), findsOneWidget);
     expect(keyed('tab-appointments'), findsNothing);
     GoRouter.of(tester.element(welcome)).go(Routes.profile);
     await settleAsync(tester);
@@ -85,6 +86,7 @@ void main() {
     await tester.enterText(keyed('first-run-owner'), '123');
     await tester.enterText(keyed('first-run-pet'), '   ');
     await tester.enterText(keyed('first-run-weight'), 'Infinity');
+    await tester.ensureVisible(keyed('first-run-create'));
     await tester.tap(keyed('first-run-create'));
     await tester.pumpAndSettle();
     expect(
@@ -108,6 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(keyed('first-run-create'));
     await tester.tap(keyed('first-run-create'));
     await settleAsync(tester);
     await tester.pumpAndSettle();

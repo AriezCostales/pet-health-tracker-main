@@ -39,9 +39,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: textScaler),
+            data: MediaQuery.of(context).copyWith(textScaler: textScaler),
             child: child ?? const SizedBox.shrink(),
           ),
           home: screen,
@@ -178,7 +176,6 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-
 
     testWidgets('the instant-log confirmation times out on its own', (
       WidgetTester tester,

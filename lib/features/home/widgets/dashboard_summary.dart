@@ -32,13 +32,11 @@ class DashboardSummary extends StatelessWidget {
         label: 'Pets',
         value: dashboard.pets.length,
         detail: 'In the household',
-        icon: Icons.pets_outlined,
       ),
       _Metric(
         label: 'Pets overdue',
         value: overdue,
         detail: 'Vaccines past due',
-        icon: Icons.error_outline,
         foreground: AppColors.overdue,
         background: AppColors.overdueSurface,
       ),
@@ -46,7 +44,6 @@ class DashboardSummary extends StatelessWidget {
         label: 'Pets due soon',
         value: dueSoon,
         detail: 'Within $dueSoonDays days',
-        icon: Icons.schedule_outlined,
         foreground: AppColors.dueSoon,
         background: AppColors.dueSoonSurface,
       ),
@@ -54,7 +51,6 @@ class DashboardSummary extends StatelessWidget {
         label: 'Visits this week',
         value: dashboard.visitsThisWeek,
         detail: 'Monday to Sunday',
-        icon: Icons.event_available_outlined,
         foreground: AppColors.accent,
         background: AppColors.accentSurface,
       ),
@@ -97,7 +93,6 @@ class _Metric extends StatelessWidget {
     required this.label,
     required this.value,
     required this.detail,
-    required this.icon,
     this.foreground = AppColors.ink,
     this.background = AppColors.surface,
   });
@@ -105,7 +100,6 @@ class _Metric extends StatelessWidget {
   final String label;
   final int value;
   final String detail;
-  final IconData icon;
   final Color foreground;
   final Color background;
 
@@ -122,27 +116,26 @@ class _Metric extends StatelessWidget {
       child: AppCard(
         borderColor: outline,
         color: background,
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+          children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    '$value',
-                    style: AppTextStyles.metric.copyWith(color: foreground),
-                  ),
+              children: [
+                Text(
+                  '$value',
+                  style: AppTextStyles.metric.copyWith(color: foreground),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Icon(icon, size: 20, color: foreground),
+                Expanded(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.titleMedium!
+                        .copyWith(color: foreground),
+                  ),
+                ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.titleMedium!
-                  .copyWith(color: foreground),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(detail, style: AppTextStyles.caption),

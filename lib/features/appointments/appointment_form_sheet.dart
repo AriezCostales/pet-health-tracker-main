@@ -123,6 +123,7 @@ class _AppointmentBookingSheetState extends State<AppointmentBookingSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final Pet? pet = _pet;
     if (pet == null) {
       setState(() => _formError = 'Add a pet before booking a visit.');

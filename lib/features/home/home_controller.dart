@@ -23,6 +23,7 @@ class HomeController extends ChangeNotifier {
   Dashboard? _dashboard;
   String? _loadError;
   bool _disposed = false;
+  int _loadVersion = 0;
 
   /// The household snapshot, or null until the first successful load.
   Dashboard? get dashboard => _dashboard;
@@ -35,16 +36,17 @@ class HomeController extends ChangeNotifier {
 
   /// Loads the read model. Safe to call repeatedly; the newest result wins.
   Future<void> load() async {
+    final version = ++_loadVersion;
     _loadError = null;
     _notify();
     try {
       final Dashboard dashboard = await _services.loadDashboard();
-      if (_disposed) {
+      if (_disposed || version != _loadVersion) {
         return;
       }
       _dashboard = dashboard;
     } catch (_) {
-      if (_disposed) {
+      if (_disposed || version != _loadVersion) {
         return;
       }
       _loadError = 'The household could not be loaded.';

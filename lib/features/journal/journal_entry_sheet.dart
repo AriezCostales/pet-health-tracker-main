@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../ui/kit/app_snack_bar.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../domain/models/journal_entry.dart';
@@ -88,17 +89,7 @@ class _JournalEntryEditSheetState extends State<JournalEntryEditSheet> {
   }
 
   void _onDurationChanged(String value) {
-    final String text = value.trim();
-    final int? minutes = int.tryParse(text);
-    setState(() {
-      if (text.isEmpty) {
-        _durationError = null;
-      } else if (minutes == null || minutes <= 0) {
-        _durationError = 'Enter minutes as a whole number';
-      } else {
-        _durationError = null;
-      }
-    });
+    setState(() => _durationError = journalDurationError(value));
   }
 
   Future<void> _save() async {
@@ -185,74 +176,74 @@ class _JournalEntryEditSheetState extends State<JournalEntryEditSheet> {
     return PopScope(
       canPop: !_isSaving,
       child: AppSheetBody(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SectionLabel(
-              widget.entry.kind.label,
-              trailing: Text(
-                formatFullDate(local),
-                style: AppTextStyles.caption,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SectionLabel(
+                widget.entry.kind.label,
+                trailing: Text(
+                  formatFullDate(local),
+                  style: AppTextStyles.caption,
+                ),
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               ),
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            ),
-            ListRow(
-              key: const ValueKey<String>('journal-edit-time'),
-              title: formatTimeOfDay(_occurredAt),
-              subtitle: 'Tap to change the time',
-              leading: const Icon(Icons.schedule, color: AppColors.accent),
-              trailing: const Icon(
-                Icons.chevron_right,
-                color: AppColors.secondary,
+              ListRow(
+                key: const ValueKey<String>('journal-edit-time'),
+                title: formatTimeOfDay(_occurredAt),
+                subtitle: 'Tap to change the time',
+                leading: const Icon(Icons.schedule, color: AppColors.accent),
+                trailing: const Icon(
+                  Icons.chevron_right,
+                  color: AppColors.secondary,
+                ),
+                showDivider: false,
+                onTap: _isSaving ? null : _pickTime,
               ),
-              showDivider: false,
-              onTap: _isSaving ? null : _pickTime,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              key: const ValueKey<String>('journal-edit-note'),
-              controller: _note,
-              minLines: 3,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Note',
-                hintText: 'What happened?',
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                key: const ValueKey<String>('journal-edit-note'),
+                controller: _note,
+                minLines: 3,
+                maxLines: 5,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Note',
+                  hintText: 'What happened?',
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextField(
-              key: const ValueKey<String>('journal-edit-duration'),
-              controller: _duration,
-              keyboardType: TextInputType.number,
-              inputFormatters: <TextInputFormatter>[
-                FilteringTextInputFormatter.digitsOnly,
-              ],
-              onChanged: _onDurationChanged,
-              decoration: InputDecoration(
-                labelText: 'Duration (minutes, optional)',
-                errorText: _durationError,
-                suffixText: 'min',
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                key: const ValueKey<String>('journal-edit-duration'),
+                controller: _duration,
+                keyboardType: TextInputType.number,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+                onChanged: _onDurationChanged,
+                decoration: InputDecoration(
+                  labelText: 'Duration (minutes, optional)',
+                  errorText: _durationError,
+                  suffixText: 'min',
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              key: const ValueKey<String>('journal-edit-save'),
-              label: _isSaving ? 'Saving…' : 'Save changes',
-              onPressed: _isSaving ? null : _save,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              key: const ValueKey<String>('journal-edit-delete'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.overdue),
-              onPressed: _isSaving ? null : _delete,
-              child: const Text('Delete entry'),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xl),
+              PrimaryButton(
+                key: const ValueKey<String>('journal-edit-save'),
+                label: _isSaving ? 'Saving…' : 'Save changes',
+                onPressed: _isSaving ? null : _save,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton(
+                key: const ValueKey<String>('journal-edit-delete'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.overdue),
+                onPressed: _isSaving ? null : _delete,
+                child: const Text('Delete entry'),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

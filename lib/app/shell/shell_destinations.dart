@@ -43,3 +43,25 @@ const List<ShellDestination> shellDestinations = <ShellDestination>[
     key: ValueKey<String>('tab-profile'),
   ),
 ];
+
+const List<ShellDestination> workspaceDestinations = <ShellDestination>[
+  ...shellDestinations,
+  ShellDestination(
+    label: 'Pets',
+    icon: Icons.pets,
+    selectedIcon: Icons.pets,
+    key: ValueKey<String>('tab-pets'),
+  ),
+  ShellDestination(
+    label: 'Vaccinations',
+    icon: Icons.vaccines_outlined,
+    selectedIcon: Icons.vaccines,
+    key: ValueKey<String>('tab-vaccinations'),
+  ),
+  ShellDestination(
+    label: 'Health records',
+    icon: Icons.medical_information_outlined,
+    selectedIcon: Icons.medical_information,
+    key: ValueKey<String>('tab-records'),
+  ),
+];

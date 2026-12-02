@@ -2,7 +2,6 @@
 /// the pet form: one image widget that fills its frame, never a black crop.
 library;
 
-
 import 'package:flutter/material.dart';
 
 import '../../platform/photo_files.dart';

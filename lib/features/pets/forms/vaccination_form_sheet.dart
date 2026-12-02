@@ -19,6 +19,7 @@ Future<bool?> showVaccinationForm(
   required AppServices services,
   required int petId,
   required List<VaccineType> vaccineTypes,
+  Vaccination? previousDose,
 }) {
   return showAppSheet<bool>(
     context,
@@ -26,6 +27,7 @@ Future<bool?> showVaccinationForm(
       services: services,
       petId: petId,
       vaccineTypes: vaccineTypes,
+      previousDose: previousDose,
     ),
   );
 }
@@ -36,11 +38,13 @@ class VaccinationFormSheet extends StatefulWidget {
     required this.services,
     required this.petId,
     required this.vaccineTypes,
+    this.previousDose,
   });
 
   final AppServices services;
   final int petId;
   final List<VaccineType> vaccineTypes;
+  final Vaccination? previousDose;
 
   @override
   State<VaccinationFormSheet> createState() => _VaccinationFormSheetState();
@@ -59,7 +63,17 @@ class _VaccinationFormSheetState extends State<VaccinationFormSheet> {
   @override
   void initState() {
     super.initState();
-    _type = widget.vaccineTypes.isEmpty ? null : widget.vaccineTypes.first;
+    final previous = widget.previousDose;
+    _type = previous == null
+        ? widget.vaccineTypes.firstOrNull
+        : widget.vaccineTypes
+              .where(
+                (type) =>
+                    type.id == previous.vaccineTypeId ||
+                    type.name.toLowerCase() ==
+                        previous.vaccineName.toLowerCase(),
+              )
+              .firstOrNull;
     _date = calendarDate(widget.services.today());
     _nextDue = _prefill();
   }
@@ -105,6 +119,7 @@ class _VaccinationFormSheetState extends State<VaccinationFormSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final VaccineType? type = _type;
     if (type == null) {
       setState(() => _formError = 'Pick a vaccine type.');

@@ -5,11 +5,13 @@ import 'package:pet_health_tracker/app/app.dart';
 import 'package:pet_health_tracker/app/shell/app_shell.dart';
 import 'package:pet_health_tracker/app/shell/wide_navigation.dart';
 import 'package:pet_health_tracker/domain/models/journal_entry.dart';
+import 'package:pet_health_tracker/domain/models/vaccine_type.dart';
 import 'package:pet_health_tracker/features/pets/pet_routes.dart';
 import 'package:pet_health_tracker/features/home/widgets/dashboard_summary.dart';
 import 'package:pet_health_tracker/ui/layout/adaptive_layout.dart';
 import 'package:pet_health_tracker/ui/theme/app_theme.dart';
 import 'package:pet_health_tracker/ui/kit/app_chip.dart';
+import 'package:pet_health_tracker/ui/kit/app_card.dart';
 
 import '../data/test_support.dart';
 import '../features/pets/test_harness.dart';
@@ -83,6 +85,216 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('HOUSEHOLD SUMMARY'), findsNothing);
     expect(find.byType(DashboardSummary), findsNothing);
+  });
+
+  desktopTest('global search finds case-insensitive matches and opens a pet', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.tap(find.byTooltip('Search'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'no-such-pet');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching records.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'bELLa');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Bella').first);
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Bella'), findsWidgets);
+    expect(find.text('Search PetLog'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  desktopTest('search opens exact records and keeps the current workspace', (
+    tester,
+  ) async {
+    await boot(tester);
+
+    Future<void> select(String query, String title) async {
+      await tester.tap(find.byTooltip('Search'));
+      await settleAsync(tester);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, query);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, title));
+      await settleAsync(tester);
+      await tester.pumpAndSettle();
+    }
+
+    await select('annual wellness check', 'Paws & Claws Veterinary Clinic');
+    expect(byKey('appointment-action-complete'), findsOneWidget);
+    await tester.tap(byKey('appointment-actions-dismiss'));
+    await tester.pumpAndSettle();
+
+    await select('Rabies', 'Rabies');
+    expect(find.widgetWithText(AlertDialog, 'Rabies'), findsOneWidget);
+    expect(find.textContaining('Next due', findRichText: true), findsWidgets);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await select('ear infection', 'Otitis externa (left ear)');
+    expect(
+      find.widgetWithText(AlertDialog, 'Otitis externa (left ear)'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await select('salmon', 'Fed');
+    expect(byKey('journal-edit-note'), findsOneWidget);
+    await tester.enterText(byKey('journal-edit-note'), 'Updated via search');
+    await tester.tap(byKey('journal-edit-save'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final entries = await databaseResult(
+      tester,
+      harness.services.journal.listHousehold,
+    );
+    expect(
+      entries.where((entry) => entry.note == 'Updated via search').single.petId,
+      9002,
+    );
+    expect(byKey('tab-home'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  desktopTest('pet removal requires confirmation and preserves its visit', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.tap(byKey('tab-pets'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('Delete Bella'));
+    await tester.tap(find.byTooltip('Delete Bella'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep pet'));
+    await tester.pumpAndSettle();
+    expect(
+      await databaseResult(tester, () => harness.services.pets.findById(9001)),
+      isNotNull,
+    );
+    await tester.ensureVisible(find.byTooltip('Delete Bella'));
+    await tester.tap(find.byTooltip('Delete Bella'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete pet'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    expect(
+      await databaseResult(tester, () => harness.services.pets.findById(9001)),
+      isNull,
+    );
+    expect(
+      await databaseResult(
+        tester,
+        () => harness.services.vaccinations.listForPet(9001),
+      ),
+      isEmpty,
+    );
+    final visit = await databaseResult(
+      tester,
+      () => harness.services.appointments.findById(9301),
+    );
+    expect(visit, isNotNull);
+    expect(visit!.petId, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  desktopTest('adding a dose selects the vaccine from the source row', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.tap(byKey('tab-vaccinations'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final table = tester.widget<DataTable>(find.byType(DataTable));
+    final rabiesIndex = table.rows.indexWhere(
+      (row) => row.cells.any(
+        (cell) => cell.child is Text && (cell.child as Text).data == 'Rabies',
+      ),
+    );
+    expect(rabiesIndex, isNonNegative);
+    final action = find.text('Add dose').at(rabiesIndex);
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final menu = tester.widget<DropdownButton<VaccineType>>(
+      byKey('vaccination-form-type'),
+    );
+    expect(menu.value?.name, 'Rabies');
+  });
+
+  desktopTest('journal rejects invalid duration and saves a valid entry', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.tap(byKey('tab-journal'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final duration = byKey('form-duration');
+    final save = find.text('Save entry');
+    await tester.ensureVisible(duration);
+    await tester.enterText(duration, '3.5');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter a positive whole number of minutes.'),
+      findsOneWidget,
+    );
+    await tester.enterText(duration, '17');
+    await tester.enterText(byKey('form-note'), 'Audit walk');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final entries = await databaseResult(
+      tester,
+      harness.services.journal.listHousehold,
+    );
+    expect(
+      entries
+          .where((entry) => entry.note == 'Audit walk')
+          .single
+          .durationMinutes,
+      17,
+    );
+  });
+
+  desktopTest('desktop workspaces show saved records and a calendar', (
+    tester,
+  ) async {
+    await boot(tester);
+    await resize(tester, 1440);
+    for (final (destination, heading, cell) in [
+      ('tab-pets', 'Pets', 'Bella'),
+      ('tab-vaccinations', 'Vaccinations', 'Rabies'),
+      ('tab-records', 'Health records', 'Treatment'),
+    ]) {
+      await tester.tap(byKey(destination));
+      await settleAsync(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(heading), findsWidgets);
+      expect(find.widgetWithText(DataTable, cell), findsOneWidget);
+    }
+
+    await tester.tap(byKey('tab-appointments'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Calendar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
+
+    await tester.tap(byKey('tab-journal'));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('New entry'), findsOneWidget);
+    expect(find.text('Search notes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   desktopTest(
@@ -281,13 +493,27 @@ void main() {
     WidgetTester tester,
   ) async {
     await boot(tester);
-    final Finder pets = find.text('Pets');
-    final Finder overdue = find.text('Pets overdue');
-    final Finder soon = find.text('Pets due soon');
+    Finder metric(String label) => find.ancestor(
+      of: find.descendant(
+        of: find.byType(DashboardSummary),
+        matching: find.text(label),
+      ),
+      matching: find.byType(AppCard),
+    );
+    final pets = metric('Pets');
+    final overdue = metric('Pets overdue');
+    final soon = metric('Pets due soon');
     expect(tester.getTopLeft(pets).dy, tester.getTopLeft(soon).dy);
     expect(tester.getTopLeft(pets).dx, lessThan(tester.getTopLeft(soon).dx));
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('1'), findsNWidgets(2));
+    final summary = find.byType(DashboardSummary);
+    expect(
+      find.descendant(of: summary, matching: find.text('2')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: summary, matching: find.text('1')),
+      findsNWidgets(2),
+    );
 
     await resize(tester, 768, height: 1024);
     expect(tester.getTopLeft(pets).dy, tester.getTopLeft(overdue).dy);

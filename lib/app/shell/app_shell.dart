@@ -9,6 +9,12 @@ import 'package:go_router/go_router.dart';
 import '../../ui/layout/adaptive_layout.dart';
 import '../../ui/theme/app_theme.dart';
 import 'centre_action_sheet.dart';
+import '../app_scope.dart';
+import '../navigation_requests.dart';
+import '../../domain/rules/vaccination_due.dart';
+import '../app_services.dart';
+import 'workspace_search.dart';
+import 'workspace_search_result.dart';
 import 'shell_destinations.dart';
 import 'wide_navigation.dart';
 
@@ -57,8 +63,60 @@ class _AppShellState extends State<AppShell>
   int _generation = 0;
   bool? _sidebarExpanded;
 
+  AppServices? _sidebarServices;
+  String? _ownerName;
+  int _vaccinationAlerts = 0;
+  int _sidebarRequest = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    NavigationRequests.householdRevision.addListener(_loadSidebar);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppLayout.usesDesktopLayout(context)
+        ? AppScope.of(context)
+        : null;
+    if (services == _sidebarServices) return;
+    _sidebarServices?.settings.removeListener(_loadSidebar);
+    _sidebarServices = services;
+    services?.settings.addListener(_loadSidebar);
+    _loadSidebar();
+  }
+
+  Future<void> _loadSidebar() async {
+    final services = _sidebarServices;
+    if (services == null) return;
+    final request = ++_sidebarRequest;
+    try {
+      final dashboard = await services.loadDashboard();
+      if (!mounted ||
+          request != _sidebarRequest ||
+          services != _sidebarServices) {
+        return;
+      }
+      setState(() {
+        _ownerName = dashboard.owner.name;
+        _vaccinationAlerts = dashboard.pets
+            .where((pet) => pet.dueStatus != VaccinationDueStatus.upToDate)
+            .length;
+      });
+    } catch (_) {
+      if (!mounted || request != _sidebarRequest) return;
+      setState(() {
+        _ownerName = null;
+        _vaccinationAlerts = 0;
+      });
+    }
+  }
+
   @override
   void dispose() {
+    NavigationRequests.householdRevision.removeListener(_loadSidebar);
+    _sidebarServices?.settings.removeListener(_loadSidebar);
     _fade.dispose();
     super.dispose();
   }
@@ -96,6 +154,13 @@ class _AppShellState extends State<AppShell>
     _fade.forward();
   }
 
+  Future<void> _search() async {
+    final services = AppScope.of(context);
+    final result = await showWorkspaceSearch(context, services);
+    if (result == null || !mounted) return;
+    await openWorkspaceSearchResult(context, services, result);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool desktop = AppLayout.usesDesktopLayout(context);
@@ -130,6 +195,12 @@ class _AppShellState extends State<AppShell>
                 _select(2),
             const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
                 _select(3),
+            const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
+                _select(4),
+            const SingleActivator(LogicalKeyboardKey.digit6, alt: true): () =>
+                _select(5),
+            const SingleActivator(LogicalKeyboardKey.digit7, alt: true): () =>
+                _select(6),
             const SingleActivator(LogicalKeyboardKey.keyN, control: true):
                 quickActions,
             const SingleActivator(LogicalKeyboardKey.keyN, meta: true):
@@ -149,6 +220,8 @@ class _AppShellState extends State<AppShell>
                           builder: (BuildContext drawerContext) =>
                               WideNavigation(
                                 currentIndex: selected,
+                                ownerName: _ownerName,
+                                vaccinationAlerts: _vaccinationAlerts,
                                 onSelect: (int index) {
                                   Scaffold.of(drawerContext).closeDrawer();
                                   _select(index);
@@ -179,6 +252,8 @@ class _AppShellState extends State<AppShell>
                       child: showSidebar
                           ? WideNavigation(
                               currentIndex: selected,
+                              ownerName: _ownerName,
+                              vaccinationAlerts: _vaccinationAlerts,
                               onSelect: _select,
                             )
                           : null,
@@ -192,9 +267,10 @@ class _AppShellState extends State<AppShell>
                                   WorkspaceBar(
                                     title: selected == AppShellSelection.home
                                         ? 'Dashboard'
-                                        : shellDestinations[selected].label,
+                                        : workspaceDestinations[selected].label,
                                     extended: extended,
                                     onQuickActions: quickActions,
+                                    onSearch: _search,
                                     onOpenDashboard: useDrawer
                                         ? () => _select(AppShellSelection.home)
                                         : null,
@@ -228,7 +304,7 @@ class _AppShellState extends State<AppShell>
               bottomNavigationBar: desktop
                   ? null
                   : AppShellBar(
-                      currentIndex: selected,
+                      currentIndex: selected < 4 ? selected : 0,
                       onSelect: _select,
                       onCentreAction: quickActions,
                     ),
@@ -254,6 +330,9 @@ class AppShellSelection extends InheritedWidget {
   static const int journal = 1;
   static const int appointments = 2;
   static const int profile = 3;
+  static const int pets = 4;
+  static const int vaccinations = 5;
+  static const int records = 6;
 
   final ValueChanged<int> select;
 

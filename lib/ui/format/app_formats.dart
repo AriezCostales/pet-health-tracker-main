@@ -38,8 +38,8 @@ String formatDateTimeLabel(DateTime instant) {
 
 /// "Today", "Yesterday", then "21 Nov 2026".
 String formatRelativeDay(DateTime date, DateTime today) {
-  final DateTime day = DateTime(date.year, date.month, date.day);
-  final DateTime reference = DateTime(today.year, today.month, today.day);
+  final DateTime day = DateTime.utc(date.year, date.month, date.day);
+  final DateTime reference = DateTime.utc(today.year, today.month, today.day);
   final int diff = reference.difference(day).inDays;
   return switch (diff) {
     0 => 'Today',

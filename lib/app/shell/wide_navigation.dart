@@ -8,12 +8,16 @@ class WideNavigation extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onSelect,
+    this.ownerName,
+    this.vaccinationAlerts = 0,
   });
 
   static const double compactWidth = 72;
   static const double expandedWidth = 232;
   final int currentIndex;
   final ValueChanged<int> onSelect;
+  final String? ownerName;
+  final int vaccinationAlerts;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +61,7 @@ class WideNavigation extends StatelessWidget {
                               ClipRRect(
                                 borderRadius: AppRadii.controlRadius,
                                 child: Image.asset(
-                                  'assets/brand/petlog_logo.webp',
+                                  'assets/brand/petlog_logo.png',
                                   width: 40,
                                   height: 40,
                                   semanticLabel: 'PetLog',
@@ -81,11 +85,7 @@ class WideNavigation extends StatelessWidget {
                             ],
                           ),
                         ),
-                        for (
-                          int index = 0;
-                          index < shellDestinations.length - 1;
-                          index++
-                        )
+                        for (final int index in const [0, 4, 2, 5, 6, 1])
                           _destination(index, extended),
                       ],
                     ),
@@ -95,7 +95,7 @@ class WideNavigation extends StatelessWidget {
                         const SizedBox(height: AppSpacing.lg),
                         const Divider(),
                         const SizedBox(height: AppSpacing.sm),
-                        _destination(shellDestinations.length - 1, extended),
+                        _destination(3, extended),
                       ],
                     ),
                   ],
@@ -109,7 +109,7 @@ class WideNavigation extends StatelessWidget {
   }
 
   Widget _destination(int index, bool extended) {
-    final ShellDestination destination = shellDestinations[index];
+    final ShellDestination destination = workspaceDestinations[index];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: _Destination(
@@ -120,6 +120,8 @@ class WideNavigation extends StatelessWidget {
         selected: index == currentIndex,
         shortcut: 'Alt+${index + 1}',
         onTap: () => onSelect(index),
+        detail: index == 3 ? ownerName : null,
+        badge: index == 5 ? vaccinationAlerts : 0,
       ),
     );
   }
@@ -133,6 +135,8 @@ class _Destination extends StatelessWidget {
     required this.extended,
     required this.selected,
     required this.shortcut,
+    required this.detail,
+    required this.badge,
     required this.onTap,
   });
 
@@ -141,6 +145,8 @@ class _Destination extends StatelessWidget {
   final bool extended;
   final bool selected;
   final String shortcut;
+  final String? detail;
+  final int badge;
   final VoidCallback onTap;
 
   @override
@@ -150,7 +156,7 @@ class _Destination extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: badge > 0 ? '$label, $badge pets need attention' : label,
       child: Tooltip(
         message: '$label ($shortcut)',
         excludeFromSemantics: true,
@@ -171,24 +177,45 @@ class _Destination extends StatelessWidget {
                     : MainAxisAlignment.center,
                 children: <Widget>[
                   if (extended) const SizedBox(width: AppSpacing.md),
-                  Icon(icon, color: foreground, size: 22),
+                  Badge(
+                    isLabelVisible: badge > 0 && !extended,
+                    label: Text('$badge'),
+                    child: Icon(icon, color: foreground, size: 22),
+                  ),
                   if (extended) ...<Widget>[
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: ExcludeSemantics(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.body.copyWith(
-                            color: foreground,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (detail case final name?)
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.caption,
+                              ),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.body.copyWith(
+                                color: foreground,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
+                    if (badge > 0) ...[
+                      Badge(label: Text('$badge')),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
                   ],
                 ],
               ),
@@ -205,6 +232,7 @@ class WorkspaceBar extends StatelessWidget {
     super.key,
     required this.title,
     required this.onQuickActions,
+    this.onSearch,
     this.onToggleNavigation,
     this.onOpenDrawer,
     this.onOpenDashboard,
@@ -213,6 +241,7 @@ class WorkspaceBar extends StatelessWidget {
 
   final String title;
   final VoidCallback onQuickActions;
+  final VoidCallback? onSearch;
   final VoidCallback? onToggleNavigation;
   final VoidCallback? onOpenDrawer;
   final VoidCallback? onOpenDashboard;
@@ -271,6 +300,12 @@ class WorkspaceBar extends StatelessWidget {
                   tooltip: 'Dashboard',
                   onPressed: onOpenDashboard,
                   icon: const Icon(Icons.dashboard_outlined),
+                ),
+              if (onSearch != null)
+                IconButton(
+                  onPressed: onSearch,
+                  tooltip: 'Search',
+                  icon: const Icon(Icons.search),
                 ),
               if (onOpenDrawer != null)
                 IconButton.filled(

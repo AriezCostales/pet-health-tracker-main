@@ -28,6 +28,7 @@ class AppointmentsController extends ChangeNotifier {
   bool _isLoading = true;
   String? _loadError;
   bool _disposed = false;
+  int _loadVersion = 0;
 
   AppointmentsTab get tab => _tab;
 
@@ -46,10 +47,27 @@ class AppointmentsController extends ChangeNotifier {
   String? get loadError => _loadError;
 
   Future<void> load() async {
+    final version = ++_loadVersion;
+    final tab = _tab;
+    final petId = _petFilterId;
     _isLoading = true;
     _loadError = null;
     _notify();
-    await _fetch();
+    try {
+      final now = _services.now();
+      final pets = await _services.pets.list();
+      final filter = pets.any((pet) => pet.id == petId) ? petId : null;
+      final appointments = tab == AppointmentsTab.upcoming
+          ? await _services.appointments.listUpcoming(now: now, petId: filter)
+          : await _services.appointments.listHistory(now: now, petId: filter);
+      if (_disposed || version != _loadVersion) return;
+      _pets = pets;
+      _petFilterId = filter;
+      _appointments = appointments;
+    } catch (_) {
+      if (_disposed || version != _loadVersion) return;
+      _loadError = 'The appointments could not be loaded.';
+    }
     _isLoading = false;
     _notify();
   }
@@ -111,7 +129,7 @@ class AppointmentsController extends ChangeNotifier {
       AppointmentStatus.completed,
       now: _services.now(),
     );
-    await _reloadAfterMutation();
+    await load();
     return updated;
   }
 
@@ -122,7 +140,7 @@ class AppointmentsController extends ChangeNotifier {
       now: _services.now(),
       cancelReason: reason,
     );
-    await _reloadAfterMutation();
+    await load();
     return updated;
   }
 
@@ -132,7 +150,7 @@ class AppointmentsController extends ChangeNotifier {
       AppointmentStatus.noShow,
       now: _services.now(),
     );
-    await _reloadAfterMutation();
+    await load();
     return updated;
   }
 
@@ -146,7 +164,7 @@ class AppointmentsController extends ChangeNotifier {
       newScheduledAt: newScheduledAt,
       now: _services.now(),
     );
-    await _reloadAfterMutation();
+    await load();
     return result;
   }
 
@@ -164,32 +182,6 @@ class AppointmentsController extends ChangeNotifier {
       // reason before the write, so probe with a placeholder here.
       cancelReason: to == AppointmentStatus.cancelled ? 'reason' : null,
     );
-  }
-
-  Future<void> _fetch() async {
-    try {
-      final DateTime now = _services.now();
-      final List<Pet> pets = await _services.pets.list();
-      final List<Appointment> appointments = _tab == AppointmentsTab.upcoming
-          ? await _services.appointments.listUpcoming(
-              now: now,
-              petId: _petFilterId,
-            )
-          : await _services.appointments.listHistory(
-              now: now,
-              petId: _petFilterId,
-            );
-      _pets = pets;
-      _appointments = appointments;
-      _loadError = null;
-    } catch (_) {
-      _loadError = 'The appointments could not be loaded.';
-    }
-  }
-
-  Future<void> _reloadAfterMutation() async {
-    await _fetch();
-    _notify();
   }
 
   void _notify() {

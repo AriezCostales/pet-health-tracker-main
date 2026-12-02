@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/navigation_requests.dart';
 import '../../app/app_services.dart';
 import '../../domain/models/health_record.dart';
 import '../../domain/models/pet.dart';
@@ -141,6 +142,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       existing: pet,
     );
     if ((saved ?? false) && mounted) {
+      NavigationRequests.bumpHousehold();
       await _refresh();
     }
   }
@@ -153,6 +155,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       vaccineTypes: _controller.vaccineTypes,
     );
     if ((saved ?? false) && mounted) {
+      NavigationRequests.bumpHousehold();
       await _refresh();
     }
   }
@@ -164,6 +167,7 @@ class _PetDetailScreenState extends State<PetDetailScreen> {
       petId: widget.petId,
     );
     if ((saved ?? false) && mounted) {
+      NavigationRequests.bumpHousehold();
       await _refresh();
     }
   }

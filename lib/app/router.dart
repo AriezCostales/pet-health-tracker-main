@@ -15,6 +15,8 @@ import '../features/journal/journal_screen.dart';
 import '../features/onboarding/first_run_card.dart';
 import '../features/pets/pet_routes.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/workspace/household_workspace.dart';
+import '../ui/layout/adaptive_layout.dart';
 import '../ui/theme/app_theme.dart';
 import 'app_services.dart';
 import 'shell/app_shell.dart';
@@ -26,6 +28,9 @@ abstract final class Routes {
   static const String journal = '/journal';
   static const String appointments = '/appointments';
   static const String profile = '/profile';
+  static const String pets = '/pets';
+  static const String vaccinations = '/vaccinations';
+  static const String records = '/records';
 
   static const String homeName = 'home';
   static const String journalName = 'journal';
@@ -42,6 +47,21 @@ GoRouter buildRouter({
 }) {
   return GoRouter(
     initialLocation: initialLocation,
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Page unavailable')),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('This page could not be opened.'),
+            TextButton(
+              onPressed: () => context.go(Routes.home),
+              child: const Text('Go to Dashboard'),
+            ),
+          ],
+        ),
+      ),
+    ),
     redirect: (BuildContext context, GoRouterState state) async {
       final bool onWelcome = state.matchedLocation == Routes.welcome;
       final bool needsSetup = (await services.pets.list()).isEmpty;
@@ -59,7 +79,13 @@ GoRouter buildRouter({
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
+                  constraints: BoxConstraints(
+                    maxWidth:
+                        AppLayout.usesDesktopLayout(context) &&
+                            MediaQuery.sizeOf(context).width >= 1000
+                        ? 1024
+                        : 680,
+                  ),
                   child: SizedBox(
                     width: double.infinity,
                     child: FirstRunCard(
@@ -122,6 +148,19 @@ GoRouter buildRouter({
               ),
             ],
           ),
+          for (final (path, kind) in [
+            (Routes.pets, HouseholdWorkspaceKind.pets),
+            (Routes.vaccinations, HouseholdWorkspaceKind.vaccinations),
+            (Routes.records, HouseholdWorkspaceKind.records),
+          ])
+            StatefulShellBranch(
+              routes: <RouteBase>[
+                GoRoute(
+                  path: path,
+                  builder: (context, state) => HouseholdWorkspace(kind),
+                ),
+              ],
+            ),
         ],
       ),
       // Outside the shell: the pet page's photo covers the bottom bar.

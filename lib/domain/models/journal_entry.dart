@@ -47,6 +47,15 @@ class JournalDraft {
   final int? durationMinutes;
 }
 
+/// Shared validation for the optional duration on both journal forms.
+String? journalDurationError(String value) {
+  final text = value.trim();
+  final minutes = int.tryParse(text);
+  return text.isNotEmpty && (minutes == null || minutes <= 0)
+      ? 'Enter a positive whole number of minutes.'
+      : null;
+}
+
 /// The persisted journal entry.
 class JournalEntry {
   const JournalEntry({
