@@ -57,16 +57,32 @@ void main() {
         const OwnerDraft(
           name: '  Maya Reyes ',
           email: ' maya@example.com ',
-          phone: ' +63 917 555 0142 ',
+          phone: '09123456789',
         ),
       );
       expect(saved.name, 'Maya Reyes');
       expect(saved.email, 'maya@example.com');
-      expect(saved.phone, '+63 917 555 0142');
+      expect(saved.phone, '09123456789');
 
       final Owner reloaded = await harness.services.owners.load();
       expect(reloaded.name, 'Maya Reyes');
       expect(reloaded.email, 'maya@example.com');
+    });
+
+    test('new phone values must be digits, and can be cleared', () async {
+      final owners = harness.services.owners;
+      await owners.save(
+        const OwnerDraft(name: 'Household', phone: '09123456789'),
+      );
+      for (final phone in ['abc', '09.12', '-0912', '09 12', '09📱12', '０９']) {
+        await expectLater(
+          owners.save(OwnerDraft(name: 'Household', phone: phone)),
+          throwsArgumentError,
+        );
+        expect((await owners.load()).phone, '09123456789');
+      }
+      await owners.save(const OwnerDraft(name: 'Household'));
+      expect((await owners.load()).phone, isEmpty);
     });
 
     test('pets round-trip through create, update, list and delete', () async {

@@ -61,3 +61,6 @@ class Owner {
 /// Name a household starts with before anyone says who they are. The Welcome
 /// card, the reset's "forget my details" and the demo seeder all use it.
 const String kDefaultOwnerName = 'My household';
+
+/// Household contact numbers are optional and may represent a mobile or landline.
+bool isValidContactPhone(String value) => !RegExp(r'[^0-9]').hasMatch(value);

@@ -67,12 +67,17 @@ class SqliteOwnerRepository implements OwnerRepository {
     if (name.isEmpty) {
       throw ArgumentError.value(draft.name, 'name', 'cannot be empty');
     }
+    // Allow unrelated profile edits to retain a pre-existing legacy number.
+    final String phone = draft.phone;
+    if (phone != current.phone && !isValidContactPhone(phone)) {
+      throw ArgumentError('Phone numbers can contain digits 0–9 only.');
+    }
     await _db.update(
       _table,
       <String, Object?>{
         'name': name,
         'email': trimRequired(draft.email),
-        'phone': trimRequired(draft.phone),
+        'phone': phone,
         'updated_at': encodeInstant(now),
       },
       where: 'id = ?',
@@ -81,7 +86,7 @@ class SqliteOwnerRepository implements OwnerRepository {
     return current.copyWith(
       name: name,
       email: trimRequired(draft.email),
-      phone: trimRequired(draft.phone),
+      phone: phone,
       updatedAt: now,
     );
   }

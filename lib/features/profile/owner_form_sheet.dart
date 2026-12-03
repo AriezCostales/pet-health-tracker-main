@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/app_services.dart';
 import '../../domain/models/owner.dart';
@@ -44,6 +45,7 @@ class _OwnerFormSheetState extends State<OwnerFormSheet> {
 
   bool _saving = false;
   String? _nameError;
+  String? _phoneError;
   String? _saveError;
 
   @override
@@ -69,6 +71,11 @@ class _OwnerFormSheetState extends State<OwnerFormSheet> {
       setState(() => _nameError = 'Add your name');
       return;
     }
+    final phone = _phone.text;
+    if (phone != widget.owner.phone && !isValidContactPhone(phone)) {
+      setState(() => _phoneError = 'Use digits 0–9 only.');
+      return;
+    }
     setState(() {
       _saving = true;
       _nameError = null;
@@ -76,7 +83,7 @@ class _OwnerFormSheetState extends State<OwnerFormSheet> {
     });
     try {
       await widget.services.owners.save(
-        OwnerDraft(name: name, email: _email.text, phone: _phone.text),
+        OwnerDraft(name: name, email: _email.text, phone: phone),
       );
       if (!mounted) {
         return;
@@ -130,7 +137,14 @@ class _OwnerFormSheetState extends State<OwnerFormSheet> {
                 key: const ValueKey<String>('owner-form-phone'),
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone'),
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: (_) {
+                  if (_phoneError != null) setState(() => _phoneError = null);
+                },
+                decoration: InputDecoration(
+                  labelText: 'Phone',
+                  errorText: _phoneError,
+                ),
               ),
             ),
             if (_saveError != null) ...<Widget>[

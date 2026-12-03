@@ -20,12 +20,12 @@ void main() {
   setUp(() async {
     harness = await openHarness(seedDemo: true, inMemory: true);
     await harness.services.owners.save(
-      const OwnerDraft(
-        name: 'Maria Santos',
-        email: 'maria.santos@example.com',
-        phone: '+63 917 555 0142',
-      ),
+      const OwnerDraft(name: 'Maria Santos', email: 'maria.santos@example.com'),
     );
+    // Reproduce an existing record from a version that allowed formatting.
+    await harness.services.database.database.update('owner', {
+      'phone': '+63 917 555 0142',
+    });
   });
 
   tearDown(() async {
@@ -140,6 +140,50 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpProfile(tester);
     expect(find.text('Maria Cruz'), findsOneWidget);
+  });
+
+  testWidgets('phone paste keeps digits and persists the leading zero', (
+    tester,
+  ) async {
+    await pumpProfile(tester);
+    await tester.tap(find.byKey(const ValueKey('profile-edit-owner')));
+    await tester.pumpAndSettle();
+    for (final size in const [
+      Size(320, 568),
+      Size(360, 800),
+      Size(390, 844),
+      Size(412, 915),
+      Size(430, 932),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('owner-form-phone')),
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
+    final phone = find.byKey(const ValueKey('owner-form-phone'));
+    final field = tester.widget<TextField>(phone);
+    expect(field.keyboardType, TextInputType.phone);
+    for (final (input, filtered) in [
+      ('abcdefghijk', ''),
+      ('09123abc789', '09123789'),
+      ('09123.45678', '0912345678'),
+      ('-09123456789', '09123456789'),
+      ('091234567890', '091234567890'),
+      ('0912345', '0912345'),
+      ('08123456789', '08123456789'),
+      ('', ''),
+      (' 09📱123456789 ', '09123456789'),
+    ]) {
+      await tester.enterText(phone, input);
+      expect(field.controller!.text, filtered);
+    }
+    await tester.tap(find.byKey(const ValueKey('owner-form-save')));
+    await settleAsync(tester);
+    await tester.pumpAndSettle();
+    final owner = await databaseResult(tester, harness.services.owners.load);
+    expect(owner.phone, '09123456789');
   });
 
   testWidgets('sample data toggle seeds and clears the demo household', (
